@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react'
+import { supabase } from '../services/supabase.js'
+import { canSave, saveFile } from '../services/files.js'
+import { accountText } from '../i18n/account.js'
 
 export default function Result({ file, p }) {
   const [url, setUrl] = useState('')
   const [note, setNote] = useState('')
+  const [uid, setUid] = useState('')
+  const [saving, setSaving] = useState(false)
+  const a = accountText[document.documentElement.lang === 'ta' ? 'ta' : 'en']
+  useEffect(() => { supabase?.auth.getSession().then(({ data }) => setUid(data.session?.user.id || '')) }, [])
+  async function keep() {
+    setSaving(true)
+    try { await saveFile(uid, file); setNote(a.savedCloud) } catch (e) { setNote(e.message) }
+    setSaving(false)
+  }
   useEffect(() => {
     const u = URL.createObjectURL(file)
     setUrl(u)
@@ -17,6 +29,7 @@ export default function Result({ file, p }) {
       <b>{p.ready}: {file.name}</b>
       <a className="primary" href={url} download={file.name}>{p.download}</a>
       <button className="link" onClick={share}>{p.share}</button>
+      {uid && canSave(file) && <button className="link" disabled={saving} onClick={keep}>{a.save}</button>}
       {note && <p className="note">{note}</p>}
     </div>
   )

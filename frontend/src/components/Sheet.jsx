@@ -1,5 +1,5 @@
 import { LuCrown, LuCheck } from 'react-icons/lu'
-export default function Sheet({ item, onClose, t }) {
+export default function Sheet({ item, onClose, t, a, signedIn, onUpgrade }) {
   if (!item) return null
   const name = t.tools[item.name] || item.name
   return (
@@ -11,8 +11,9 @@ export default function Sheet({ item, onClose, t }) {
             <p>{t.premiumSub}</p>
             <div className="price"><b>₹5</b><span>{t.perMonth}</span></div>
             <ul>{t.benefits.map((b) => <li key={b}><LuCheck /> {b}</li>)}</ul>
-            <p><b>{t.isPremium.replace('{name}', name)}</b> {t.payLater}</p>
-            <button className="primary" onClick={onClose}>{t.later}</button>
+            <p><b>{t.isPremium.replace('{name}', name)}</b> {!signedIn && a.loginFirst}</p>
+            <button className="primary" onClick={onUpgrade}>{a.goPremium}</button>
+            <button className="link" onClick={onClose}>{t.later}</button>
           </>
         ) : (
           <>

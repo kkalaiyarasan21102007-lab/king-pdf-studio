@@ -17,9 +17,11 @@ import Notepad from './pages/Notepad.jsx'
 import { editText } from './i18n/edit.js'
 import EditTool from './pages/EditTool.jsx'
 import { premiumUntil } from './services/premium.js'
+import Premium from './components/Premium.jsx'
+import Files from './pages/Files.jsx'
+import { accountText } from './i18n/account.js'
 
 const nav = [['home', LuHouse], ['tools', LuWrench], ['scan', LuCamera], ['files', LuFolder], ['profile', LuUser]]
-const phase = { files: 8 }
 
 function savedLang() {
   try { return localStorage.getItem('lang') === 'ta' ? 'ta' : 'en' } catch { return 'en' }
@@ -48,6 +50,7 @@ export default function App() {
     premiumUntil(uid).then((until) => { if (live) setPremium(until) }).catch(() => {})
     return () => { live = false }
   }, [uid])
+  const refreshPremium = async () => setPremium(await premiumUntil(uid))
   const go = (next) => { if (next === 'scan') setScanned(true); setPage(next) }
   const open = (picked) => {
     if (picked.name === 'Scanner' || picked.name === 'OCR') { go('scan'); window.scrollTo(0, 0) }
@@ -98,6 +101,7 @@ export default function App() {
         {isHome ? <Dashboard query={query} onPick={open} t={t} />
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
+              {session && !recovering && <Premium key={'p' + uid} a={accountText[lang]} lang={lang} until={premium} onPaid={refreshPremium} />}
               <Settings t={t} lang={lang} go={setPage} />
               <label className="row check"><input type="checkbox" checked={dark} onChange={(ev) => setDark(ev.target.checked)} /> {editText[lang].dark}</label>
             </>
@@ -107,10 +111,11 @@ export default function App() {
           : page === 'edit' ? <EditTool key={tool} name={tool} e={editText[lang]} p={pdfText[lang]} />
           : page === 'language' ? <Language t={t} lang={lang} setLang={setLang} />
           : page === 'scan' ? null
-          : <p className="soon">{t.soon.replace('{n}', phase[page])}</p>}
+          : page === 'files' ? <Files a={accountText[lang]} uid={uid} p={pdfText[lang]} />
+          : null}
         {scanned && <div hidden={page !== 'scan'}><Scanner s={scanText[lang]} p={pdfText[lang]} /></div>}
       </main>
-      <Sheet item={item} onClose={() => setItem(null)} t={t} />
+      <Sheet item={item} onClose={() => setItem(null)} t={t} a={accountText[lang]} signedIn={Boolean(session)} onUpgrade={() => { setItem(null); setPage('profile'); window.scrollTo(0, 0) }} />
     </div>
   )
 }
