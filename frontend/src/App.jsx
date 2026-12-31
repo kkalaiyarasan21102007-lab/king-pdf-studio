@@ -101,7 +101,7 @@ export default function App() {
         {isHome ? <Dashboard query={query} onPick={open} t={t} />
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
-              {session && !recovering && <Premium key={'p' + uid} a={accountText[lang]} lang={lang} until={premium} onPaid={refreshPremium} />}
+              {session && !recovering && <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />}
               <Settings t={t} lang={lang} go={setPage} />
               <label className="row check"><input type="checkbox" checked={dark} onChange={(ev) => setDark(ev.target.checked)} /> {editText[lang].dark}</label>
             </>

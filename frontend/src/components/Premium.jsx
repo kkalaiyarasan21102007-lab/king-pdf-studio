@@ -3,7 +3,12 @@ import { LuCrown } from 'react-icons/lu'
 import { supabase } from '../services/supabase.js'
 import { subscribe } from '../services/pay.js'
 
-export default function Premium({ a, lang, until, onPaid }) {
+// Razorpay API keys Vercel-ல் சேர்த்தபின் true ஆக்கினால் தானியங்கி checkout
+const AUTO_PAY = false
+const PAY_LINK = 'https://razorpay.me/@Kingcreation'
+
+export default function Premium({ a, lang, email, until, onPaid }) {
+  const [grant, setGrant] = useState({ email: '', payment: '' })
   const [history, setHistory] = useState([])
   const [stats, setStats] = useState(null)
   const [msg, setMsg] = useState({ text: '', error: false })
@@ -32,12 +37,35 @@ export default function Premium({ a, lang, until, onPaid }) {
     setBusy(false)
   }
 
+  async function check() {
+    setBusy(true)
+    try { await onPaid(); setMsg({ text: a.checked, error: false }) } catch (e) { setMsg({ text: e.message, error: true }) }
+    await load()
+    setBusy(false)
+  }
+  async function activate() {
+    setBusy(true)
+    const { data, error } = await supabase.rpc('admin_activate', { p_email: grant.email, p_payment: grant.payment.trim() })
+    if (error) setMsg({ text: a.actErrors[error.message] || error.message, error: true })
+    else {
+      setMsg({ text: a.activated.replace('{d}', date(data)), error: false })
+      setGrant({ email: '', payment: '' })
+      setStats((await supabase.rpc('admin_stats')).data)
+      await onPaid(); await load()
+    }
+    setBusy(false)
+  }
+
   return (
     <>
       <div className="auth">
         <h3 className="gold"><LuCrown /> {a.premium}</h3>
         <span>{until ? a.until.replace('{d}', date(until)) : a.notActive}</span>
-        <button className="primary" disabled={busy} onClick={pay}>{until ? a.renew : a.subscribe}</button>
+        {AUTO_PAY ? <button className="primary" disabled={busy} onClick={pay}>{until ? a.renew : a.subscribe}</button> : <>
+          <a className="primary" href={PAY_LINK} target="_blank" rel="noopener noreferrer">{until ? a.renew : a.subscribe}</a>
+          <small>{a.steps.replace('{e}', email)}</small>
+          <button className="link" disabled={busy} onClick={check}>{a.check}</button>
+        </>}
         {msg.text && <p className={msg.error ? 'note error' : 'note'} role="status">{msg.text}</p>}
         {!!history.length && <><b>{a.history}</b>{history.map((h) => <small key={h.id}>{date(h.created_at)} · ₹{h.amount_paise / 100} · {a[h.status]}</small>)}</>}
       </div>
@@ -45,6 +73,10 @@ export default function Premium({ a, lang, until, onPaid }) {
         <div className="auth">
           <h3>{a.admin}</h3>
           {[['users', stats.users], ['premiumUsers', stats.premium], ['revenue', stats.revenue], ['files', stats.files]].map(([k, v]) => <span key={k}>{a[k]}: <b>{v}</b></span>)}
+          <b>{a.activate}</b>
+          <input className="field" type="email" value={grant.email} placeholder={a.userEmail} aria-label={a.userEmail} onChange={(e) => setGrant({ ...grant, email: e.target.value })} />
+          <input className="field" value={grant.payment} placeholder={a.payId} aria-label={a.payId} onChange={(e) => setGrant({ ...grant, payment: e.target.value })} />
+          <button className="primary" disabled={busy || !grant.email || !grant.payment} onClick={activate}>{a.activate}</button>
           {stats.payments.map((h, i) => <small key={i}>{date(h.created_at)} · {h.email} · ₹{h.amount} · {a[h.status]}</small>)}
         </div>
       )}
