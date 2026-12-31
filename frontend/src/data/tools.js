@@ -1,4 +1,7 @@
 import * as I from 'react-icons/lu'
+// Amazon Appstore build: Amazon IAP இல்லாமல் digital பொருள் விற்கக் கூடாது,
+// அதனால் Premium tool-களும் payment-ம் அந்த build-ல் இருக்காது
+export const STORE_BUILD = import.meta.env.VITE_STORE === 'amazon'
 // [icon, பெயர், நிறம், எந்த Phase]
 export const freeTools = [
   [I.LuFolderOpen, 'Open PDF', '#2563eb', 3], [I.LuEye, 'PDF Viewer', '#0891b2', 3],
@@ -8,7 +11,7 @@ export const freeTools = [
   [I.LuScanText, 'OCR', '#4f46e5', 4], [I.LuShare2, 'Share PDF', '#0284c7', 3],
   [I.LuInfo, 'PDF Info', '#475569', 3],
 ]
-export const premiumTools = [
+export const premiumTools = STORE_BUILD ? [] : [
   [I.LuCombine, 'Merge PDF', '#dc2626'], [I.LuScissors, 'Split PDF', '#9333ea'],
   [I.LuImagePlus, 'Add from Gallery', '#059669'], [I.LuRuler, 'Page Size', '#d97706'],
   [I.LuRotateCw, 'Rotate', '#2563eb'], [I.LuTrash2, 'Delete Pages', '#e11d48'],

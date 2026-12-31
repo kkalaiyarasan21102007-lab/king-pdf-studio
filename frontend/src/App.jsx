@@ -19,6 +19,7 @@ import EditTool from './pages/EditTool.jsx'
 import { premiumUntil } from './services/premium.js'
 import Premium from './components/Premium.jsx'
 import Files from './pages/Files.jsx'
+import { STORE_BUILD } from './data/tools.js'
 import { accountText } from './i18n/account.js'
 
 const nav = [['home', LuHouse], ['tools', LuWrench], ['scan', LuCamera], ['files', LuFolder], ['profile', LuUser]]
@@ -101,7 +102,7 @@ export default function App() {
         {isHome ? <Dashboard query={query} onPick={open} t={t} />
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
-              {session && !recovering && <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />}
+              {!STORE_BUILD && session && !recovering && <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />}
               <Settings t={t} lang={lang} go={setPage} />
               <label className="row check"><input type="checkbox" checked={dark} onChange={(ev) => setDark(ev.target.checked)} /> {editText[lang].dark}</label>
             </>

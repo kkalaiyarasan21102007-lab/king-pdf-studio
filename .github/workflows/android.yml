@@ -21,11 +21,39 @@ jobs:
       - run: npm install --no-save @capacitor/cli@7 @capacitor/android@7
       - run: npm run build
       - run: npx cap add android
-      - run: chmod +x gradlew && ./gradlew assembleDebug
-        working-directory: frontend/android
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ../King-PDF-Studio.apk
+      - name: App icon, splash and version
+        run: |
+          res=android/app/src/main/res
+          rm -rf $res/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              convert public/icon-512.png -resize ${d#*:}x${d#*:} $res/mipmap-${d%:*}/$n.png
+            done
+          done
+          for f in $(find $res -name splash.png); do
+            size=$(identify -format %wx%h $f)
+            convert -size $size xc:'#0f4c4a' \( public/icon-512.png -resize 25% \) -gravity center -composite $f
+          done
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "version" android/app/build.gradle
+      - name: Test APK
+        run: |
+          (cd android && chmod +x gradlew && ./gradlew assembleDebug)
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../King-PDF-Studio.apk
+      - name: Amazon Appstore APK (release)
+        run: |
+          VITE_STORE=amazon npm run build
+          npx cap copy android
+          (cd android && ./gradlew assembleRelease)
+          tools=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          # Amazon தன் certificate-ஆல் மீண்டும் sign செய்கிறது; அதனால் இங்கே ஒருமுறை key போதும்
+          pass=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore /tmp/upload.jks -storepass $pass -keypass $pass -alias upload -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=King Creation"
+          $tools/zipalign -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          $tools/apksigner sign --ks /tmp/upload.jks --ks-pass pass:$pass --out ../King-PDF-Studio-amazon.apk /tmp/aligned.apk
+          $tools/apksigner verify ../King-PDF-Studio-amazon.apk
       - name: Release
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" King-PDF-Studio.apk --title "King PDF Studio build ${{ github.run_number }}" --notes "Test (debug) APK" --latest
+        run: gh release create "build-${{ github.run_number }}" King-PDF-Studio.apk King-PDF-Studio-amazon.apk --title "King PDF Studio build ${{ github.run_number }}" --notes "King-PDF-Studio.apk = test; -amazon.apk = Amazon Appstore upload" --latest
