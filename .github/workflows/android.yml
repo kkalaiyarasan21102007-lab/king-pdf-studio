@@ -25,15 +25,8 @@ jobs:
         run: |
           res=android/app/src/main/res
           rm -rf $res/mipmap-anydpi-v26
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
-              convert public/icon-512.png -resize ${d#*:}x${d#*:} $res/mipmap-${d%:*}/$n.png
-            done
-          done
-          for f in $(find $res -name splash.png); do
-            size=$(identify -format %wx%h $f)
-            convert -size $size xc:'#0f4c4a' \( public/icon-512.png -resize 25% \) -gravity center -composite $f
-          done
+          find $res -name splash.png -delete
+          cp -r android-res/. $res/
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "version" android/app/build.gradle
       - name: Test APK
