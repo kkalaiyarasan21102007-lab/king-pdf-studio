@@ -44,3 +44,12 @@ Viewer, PDF to Image/Text/ZIP, Image to PDF, Text to PDF, Share, Info. எல்
 ## Phase 4 — Scanner + OCR
 Camera/Gallery -> 4 மூலை crop -> நிழல் நீக்கம் -> Tamil+English OCR (tesseract.js) -> திருத்தம் -> DOCX/TXT/PDF.
 முதல் OCR-க்கு இணையம் தேவை (language data பதிவிறக்கம்).
+
+## Phase 5-9
+- Text Editor, Notepad, Premium editing tools, My Files, Admin panel, Android APK.
+- Database: `database/003_payments_admin.sql` (Supabase project-ல் ஏற்கனவே apply ஆகியது).
+- Payment: Vercel → Settings → Environment Variables: `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`; பிறகு Redeploy.
+- Razorpay webhook URL: `https://king-pdf-studio.vercel.app/api/webhook` (events: payment.captured, payment.failed).
+- Admin ஆக: Supabase SQL editor-ல் `insert into public.admins select id from auth.users where email = 'உங்கள்-email';`
+- APK: GitHub → Releases (Actions தானாக உருவாக்கும்). இது test (debug) APK; Play Store-க்கு signed AAB தேவை.
+- Premium பூட்டு app-க்குள் நடக்கிறது; PDF வேலை phone-லேயே நடப்பதால் தொழில்நுட்பம் தெரிந்தவர் அதைத் தாண்ட முடியும். Payment உறுதிப்படுத்துதல் server-ல் நடக்கிறது.

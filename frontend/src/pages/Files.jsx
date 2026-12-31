@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LuDownload, LuTrash2 } from 'react-icons/lu'
 import { supabase } from '../services/supabase.js'
+import { isNative, saveNative } from '../services/native.js'
 import { deleteFile, fileUrl, listFiles, saveFile } from '../services/files.js'
 
 export default function Files({ a, uid, p }) {
@@ -31,7 +32,10 @@ export default function Files({ a, uid, p }) {
       {files?.map((f) => (
         <div className="scanned" key={f.id}>
           <span className="grow"><b>{f.name}</b><small>{(f.size_bytes / 1048576).toFixed(2)} MB</small></span>
-          <button disabled={busy} aria-label={a.download} onClick={() => run(async () => { window.location.assign(await fileUrl(f)) })}><LuDownload /></button>
+          <button disabled={busy} aria-label={a.download} onClick={() => run(async () => { const url = await fileUrl(f)
+            if (!isNative) return window.location.assign(url)
+            await saveNative(new File([await (await fetch(url)).blob()], f.name))
+          })}><LuDownload /></button>
           <button disabled={busy} aria-label={a.del} onClick={() => window.confirm(a.confirmDel) && run(() => deleteFile(f))}><LuTrash2 /></button>
         </div>
       ))}

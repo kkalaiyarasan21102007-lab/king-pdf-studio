@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../services/supabase.js'
 import { canSave, saveFile } from '../services/files.js'
 import { accountText } from '../i18n/account.js'
+import { isNative, saveNative } from '../services/native.js'
 
 export default function Result({ file, p }) {
   const [url, setUrl] = useState('')
@@ -21,14 +22,17 @@ export default function Result({ file, p }) {
     return () => URL.revokeObjectURL(u)
   }, [file])
   async function share() {
+    if (isNative) return saveNative(file).catch((e) => setNote(e.message))
     if (!navigator.canShare?.({ files: [file] })) return setNote(p.noShare)
     try { await navigator.share({ files: [file] }) } catch (e) { if (e.name !== 'AbortError') setNote(e.message) }
   }
   return (
     <div className="result">
       <b>{p.ready}: {file.name}</b>
-      <a className="primary" href={url} download={file.name}>{p.download}</a>
-      <button className="link" onClick={share}>{p.share}</button>
+      {isNative ? <button className="primary" onClick={share}>{p.download} / {p.share}</button> : <>
+        <a className="primary" href={url} download={file.name}>{p.download}</a>
+        <button className="link" onClick={share}>{p.share}</button>
+      </>}
       {uid && canSave(file) && <button className="link" disabled={saving} onClick={keep}>{a.save}</button>}
       {note && <p className="note">{note}</p>}
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../services/supabase.js'
+import { siteUrl } from '../services/native.js'
 
 export default function Account({ a, session, recovering, onRecovered }) {
   const [mode, setMode] = useState('login') // login | register | forgot
@@ -35,7 +36,7 @@ export default function Account({ a, session, recovering, onRecovered }) {
   }
 
   const { name, email, password } = form
-  const here = window.location.origin
+  const here = siteUrl()
   const clear = () => setForm((f) => ({ ...f, password: '' }))
 
   function submit(e) {

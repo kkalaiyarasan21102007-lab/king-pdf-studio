@@ -50,6 +50,12 @@ export function validSignature(text, signature, secret) {
 
 export function guard(handler) {
   return async (req, res) => {
+    // Android app (https://localhost) இந்த API-ஐ அழைக்க
+    if (req.headers.origin === 'https://localhost') {
+      res.setHeader('Access-Control-Allow-Origin', 'https://localhost')
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+      if (req.method === 'OPTIONS') return res.status(204).end()
+    }
     if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' })
     if (!configured()) return res.status(503).json({ error: 'NOT_CONFIGURED' })
     try { await handler(req, res) } catch (e) {
