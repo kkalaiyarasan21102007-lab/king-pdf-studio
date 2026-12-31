@@ -9,8 +9,8 @@ const A4 = [595.28, 841.89]
 const pdfFile = (bytes, name) => new File([bytes], name, { type: 'application/pdf' })
 const baseName = (f) => f.name.replace(/\.[^.]+$/, '')
 
-export async function openPdf(file) {
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+export async function openPdf(file, password) {
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), password })
   return task.promise
 }
 

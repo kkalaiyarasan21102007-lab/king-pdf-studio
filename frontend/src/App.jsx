@@ -15,6 +15,8 @@ import { supabase } from './services/supabase.js'
 import Editor from './pages/Editor.jsx'
 import Notepad from './pages/Notepad.jsx'
 import { editText } from './i18n/edit.js'
+import EditTool from './pages/EditTool.jsx'
+import { premiumUntil } from './services/premium.js'
 
 const nav = [['home', LuHouse], ['tools', LuWrench], ['scan', LuCamera], ['files', LuFolder], ['profile', LuUser]]
 const phase = { files: 8 }
@@ -38,9 +40,18 @@ export default function App() {
     try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch { /* storage இல்லை */ }
   }, [dark])
   const [scanned, setScanned] = useState(false) // ஒருமுறை திறந்த scan வேலை அழியாமல் இருக்க
+  const [premium, setPremium] = useState(null)
+  const uid = session?.user.id
+  useEffect(() => {
+    let live = true
+    setPremium(null)
+    premiumUntil(uid).then((until) => { if (live) setPremium(until) }).catch(() => {})
+    return () => { live = false }
+  }, [uid])
   const go = (next) => { if (next === 'scan') setScanned(true); setPage(next) }
   const open = (picked) => {
     if (picked.name === 'Scanner' || picked.name === 'OCR') { go('scan'); window.scrollTo(0, 0) }
+    else if (picked.premium && premium && new Date(premium) > new Date()) { setTool(picked.name); setPage('edit'); window.scrollTo(0, 0) }
     else if (!picked.premium && pdfTools[picked.name]) { setTool(picked.name); setPage('tool'); window.scrollTo(0, 0) }
     else setItem(picked)
   }
@@ -58,14 +69,14 @@ export default function App() {
     try { localStorage.setItem('lang', lang) } catch { /* storage இல்லையென்றால் விட்டுவிடு */ }
   }, [lang])
 
-  const sub = ['language', 'editor', 'notepad', 'tool'].includes(page)
+  const sub = ['language', 'editor', 'notepad', 'tool', 'edit'].includes(page)
   const isHome = page === 'home' || page === 'tools'
-  const title = isHome ? 'King PDF Studio' : page === 'tool' ? t.tools[tool] || tool : page === 'language' ? t.language : t.pages[page]
+  const title = isHome ? 'King PDF Studio' : page === 'tool' || page === 'edit' ? t.tools[tool] || tool : page === 'language' ? t.language : t.pages[page]
   return (
     <div className="app">
       <header>
         <div className="title">
-          {sub && <button className="back" aria-label={t.back} onClick={() => setPage(page === 'tool' ? 'home' : 'profile')}><LuArrowLeft /></button>}
+          {sub && <button className="back" aria-label={t.back} onClick={() => setPage(page === 'tool' || page === 'edit' ? 'home' : 'profile')}><LuArrowLeft /></button>}
           <h1>{title}</h1>
         </div>
         {isHome && <p>{t.welcome}</p>}
@@ -78,7 +89,7 @@ export default function App() {
       </header>
       <nav>
         {nav.map(([key, Icon]) => (
-          <button key={key} className={page === key || (sub && key === (page === 'tool' ? 'home' : 'profile')) ? 'active' : ''} onClick={() => go(key)}>
+          <button key={key} className={page === key || (sub && key === (page === 'tool' || page === 'edit' ? 'home' : 'profile')) ? 'active' : ''} onClick={() => go(key)}>
             <Icon />{t.nav[key]}
           </button>
         ))}
@@ -93,6 +104,7 @@ export default function App() {
           : page === 'tool' ? <PdfTool key={tool} name={tool} p={pdfText[lang]} />
           : page === 'editor' ? <Editor e={editText[lang]} p={pdfText[lang]} />
           : page === 'notepad' ? <Notepad key={session?.user.id || 'guest'} e={editText[lang]} uid={session?.user.id} />
+          : page === 'edit' ? <EditTool key={tool} name={tool} e={editText[lang]} p={pdfText[lang]} />
           : page === 'language' ? <Language t={t} lang={lang} setLang={setLang} />
           : page === 'scan' ? null
           : <p className="soon">{t.soon.replace('{n}', phase[page])}</p>}

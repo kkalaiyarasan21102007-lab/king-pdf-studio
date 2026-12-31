@@ -90,3 +90,14 @@ button:disabled{opacity:.4}
 [data-theme=dark] :is(.note,.lang.on,.viewer,.icon){background-color:#14312f}
 [data-theme=dark] .note.error{background:#4c1d1d;color:#fecaca}
 [data-theme=dark] :is(.link,.price b,.gold,.pick svg){color:#5fd0c5}
+.stage{position:relative;touch-action:none;user-select:none;cursor:crosshair;border:1px solid #cbd5e1;background:#fff}
+.stage canvas{display:block;width:100%;height:auto}
+.mark{position:absolute;border:2px solid #b7860b;background:#f5c45144;pointer-events:none}
+.pad{width:100%;height:auto;background:#fff;border:2px dashed #0f4c4a;border-radius:12px;touch-action:none}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.thumb{display:flex;flex-direction:column;align-items:center;gap:4px}
+.thumb .pic{padding:4px;background:#fff;border:2px solid #e2e8f0;border-radius:10px;width:100%;opacity:1}
+.thumb.on .pic{border-color:#b7860b;background:#f5c45155}
+.thumb img{display:block;width:100%;height:auto}
+.thumb div{display:flex;gap:6px} .thumb div button{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:4px 10px}
+select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cbd5e1}
