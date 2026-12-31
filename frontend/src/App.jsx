@@ -12,9 +12,12 @@ import { scanText } from './i18n/scan.js'
 import { strings } from './i18n/index.js'
 import { auth } from './i18n/auth.js'
 import { supabase } from './services/supabase.js'
+import Editor from './pages/Editor.jsx'
+import Notepad from './pages/Notepad.jsx'
+import { editText } from './i18n/edit.js'
 
 const nav = [['home', LuHouse], ['tools', LuWrench], ['scan', LuCamera], ['files', LuFolder], ['profile', LuUser]]
-const phase = { scan: 4, files: 8, editor: 5, notepad: 5 }
+const phase = { files: 8 }
 
 function savedLang() {
   try { return localStorage.getItem('lang') === 'ta' ? 'ta' : 'en' } catch { return 'en' }
@@ -29,6 +32,11 @@ export default function App() {
   const [recovering, setRecovering] = useState(false)
   const [tool, setTool] = useState('')
   const t = strings[lang]
+  const [dark, setDark] = useState(() => { try { return localStorage.getItem('theme') === 'dark' } catch { return false } })
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch { /* storage இல்லை */ }
+  }, [dark])
   const [scanned, setScanned] = useState(false) // ஒருமுறை திறந்த scan வேலை அழியாமல் இருக்க
   const go = (next) => { if (next === 'scan') setScanned(true); setPage(next) }
   const open = (picked) => {
@@ -80,8 +88,11 @@ export default function App() {
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
               <Settings t={t} lang={lang} go={setPage} />
+              <label className="row check"><input type="checkbox" checked={dark} onChange={(ev) => setDark(ev.target.checked)} /> {editText[lang].dark}</label>
             </>
           : page === 'tool' ? <PdfTool key={tool} name={tool} p={pdfText[lang]} />
+          : page === 'editor' ? <Editor e={editText[lang]} p={pdfText[lang]} />
+          : page === 'notepad' ? <Notepad key={session?.user.id || 'guest'} e={editText[lang]} uid={session?.user.id} />
           : page === 'language' ? <Language t={t} lang={lang} setLang={setLang} />
           : page === 'scan' ? null
           : <p className="soon">{t.soon.replace('{n}', phase[page])}</p>}

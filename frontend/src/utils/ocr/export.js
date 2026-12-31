@@ -40,7 +40,7 @@ export function readBlocks(root) {
 
 const bytes = (dataUrl) => Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0))
 
-export async function toDocx(blocks) {
+export async function toDocx(blocks, name = 'scan') {
   const numbering = [...new Map(blocks.filter((b) => b.type === 'num').map((b) => [b.id, b.start])).entries()].map(([id, start]) => ({
     reference: `list${id}`,
     levels: [{ level: 0, format: 'decimal', text: '%1.', start, alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }],
@@ -62,20 +62,20 @@ export async function toDocx(blocks) {
   })
   const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT] })] })] })
   const blob = await Packer.toBlob(new Document({ numbering: { config: numbering }, sections: [{ footers: { default: footer }, children }] }))
-  return new File([blob], 'scan.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+  return new File([blob], `${name}.docx`, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
 }
 
-export function toTxt(blocks) {
+export function toTxt(blocks, name = 'scan') {
   const text = blocks.map((b) => {
     if (b.type === 'img' || b.type === 'break') return ''
     const s = b.runs.map((r) => r.text).join('')
     return b.type === 'num' ? `${b.n}. ${s}` : b.type === 'bul' ? `• ${s}` : s
   }).join('\n')
-  return new File([text], 'scan.txt', { type: 'text/plain' })
+  return new File([text], `${name}.txt`, { type: 'text/plain' })
 }
 
 // Tamil சரியாக வர canvas-ல் வரைகிறோம் (PDF-ல் உரையை copy செய்ய முடியாது)
-export async function toPdf(blocks) {
+export async function toPdf(blocks, name = 'scan') {
   const W = 1240, H = 1754, M = 100
   const canvas = document.createElement('canvas')
   canvas.width = W; canvas.height = H
@@ -134,5 +134,5 @@ export async function toPdf(blocks) {
   }
   await emit()
   if (!pdf.getPageCount()) throw new Error('EMPTY')
-  return new File([await pdf.save()], 'scan.pdf', { type: 'application/pdf' })
+  return new File([await pdf.save()], `${name}.pdf`, { type: 'application/pdf' })
 }

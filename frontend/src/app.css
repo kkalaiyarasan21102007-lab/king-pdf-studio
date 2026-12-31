@@ -76,3 +76,17 @@ button:disabled{opacity:.4}
 .doc{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:20px;min-height:300px;line-height:1.6;overflow-wrap:anywhere}
 .doc img{max-width:100%} .doc hr{border:0;border-top:2px dashed #cbd5e1;margin:20px 0}
 .doc h2{display:block} .doc ul{list-style:disc;padding-left:24px} .doc ol{list-style:decimal;padding-left:24px}
+.field{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px;font:inherit;font-size:16px}
+.bar.icons button{flex:1 0 44px;display:grid;place-items:center;font-size:18px}
+.doc:empty::before{content:attr(data-placeholder);color:#94a3b8}
+.search.framed{margin:0;max-width:none;border:1px solid #cbd5e1}
+.chips{display:flex;gap:6px;overflow:auto}
+.chips button{border:1px solid #cbd5e1;background:#fff;border-radius:20px;padding:6px 14px;font-size:13px;white-space:nowrap}
+.chips button[aria-pressed=true]{background:#0f4c4a;color:#fff}
+[data-theme=dark]{color-scheme:dark}
+[data-theme=dark] body{background:#0b1217;color:#e2e8f0}
+[data-theme=dark] :is(.card,.row,.lang,.auth,.result,dl,.drop,.scanned,.doc,.sheet,.bar button,.pager button,.chips button[aria-pressed=false],.scanned button){background:#17212b;border-color:#2b3a47;color:#e2e8f0}
+[data-theme=dark] :is(input,textarea):not(.search input){background:#17212b;color:#e2e8f0;border-color:#2b3a47}
+[data-theme=dark] :is(.note,.lang.on,.viewer,.icon){background-color:#14312f}
+[data-theme=dark] .note.error{background:#4c1d1d;color:#fecaca}
+[data-theme=dark] :is(.link,.price b,.gold,.pick svg){color:#5fd0c5}
