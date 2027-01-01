@@ -128,3 +128,4 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cbd5e1}
 .scan-filters button[aria-pressed=true]{background:#0f4c4a;border-color:#0f4c4a;color:#fff}
 [data-theme=dark] .scan-page{background:#17212b} [data-theme=dark] .scan-add{border-color:#3f8f89}
 @media(min-width:700px){.scan-actions{bottom:10px}}
+@media(orientation:landscape){.scan-big{max-height:34vh}}
