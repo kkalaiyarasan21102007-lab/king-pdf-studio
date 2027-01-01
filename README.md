@@ -59,3 +59,8 @@ Camera/Gallery -> 4 மூலை crop -> நிழல் நீக்கம் -
 - Console-ன் Public Key → `frontend/amazon/AppstoreAuthenticationKey.pem`.
 - Vercel env: `SUPABASE_SERVICE_ROLE_KEY`, `AMAZON_SHARED_SECRET` (chat/GitHub-ல் போடாதீர்கள்).
 - Database: `database/005_amazon_iap.sql`. சோதனைக்கு Amazon App Tester + Fire device தேவை.
+
+## App-க்குள் Razorpay payment (Android APK)
+- `frontend/razorpay/` native checkout-ஐ test APK-ல் சேர்க்கிறது (Amazon APK-ல் நீக்கப்படும்).
+- Vercel env: `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` சேர்த்து Redeploy. புதிய APK தேவையில்லை.
+- சோதனைக்கு `rzp_test_` keys; உண்மையான பணத்துக்கு `rzp_live_` keys (Razorpay KYC தேவை).

@@ -2,6 +2,10 @@
 import pathlib, shutil
 app = pathlib.Path('android/app')
 java = app / 'src/main/java/com/kingcreation/pdfstudio'
+# Amazon build-ல் Razorpay இருக்கக் கூடாது (Amazon தன் IAP மட்டுமே அனுமதிக்கும்)
+(java / 'RazorpayPayPlugin.java').unlink(missing_ok=True)
+gradle = app / 'build.gradle'
+gradle.write_text(gradle.read_text().replace("    implementation 'com.razorpay:checkout:1.6.41'\n", ''))
 for name in ['AmazonIapPlugin.java', 'MainActivity.java']:
     shutil.copy(f'amazon/{name}', java / name)
 

@@ -3,8 +3,7 @@ import { LuCrown } from 'react-icons/lu'
 import { supabase } from '../services/supabase.js'
 import { subscribe } from '../services/pay.js'
 
-// Razorpay API keys Vercel-ல் சேர்த்தபின் true ஆக்கினால் தானியங்கி checkout
-const AUTO_PAY = false
+// Server-ல் Razorpay keys இல்லாதபோது மட்டும் இந்த link காட்டப்படும்
 const PAY_LINK = 'https://razorpay.me/@Kingcreation'
 
 export default function Premium({ a, lang, email, until, onPaid }) {
@@ -13,6 +12,7 @@ export default function Premium({ a, lang, email, until, onPaid }) {
   const [stats, setStats] = useState(null)
   const [msg, setMsg] = useState({ text: '', error: false })
   const [busy, setBusy] = useState(false)
+  const [manual, setManual] = useState(false)
   const date = (d) => new Date(d).toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
   const load = () => supabase.from('payment_history').select('id,amount_paise,status,created_at').order('created_at', { ascending: false }).limit(10)
@@ -30,7 +30,9 @@ export default function Premium({ a, lang, email, until, onPaid }) {
       await onPaid()
       setMsg({ text: a.success, error: false })
     } catch (e) {
-      const text = e.message === 'CANCELLED' ? a.cancelled : e.message === 'NOT_CONFIGURED' || e.message === 'HTTP 404' ? a.notReady : `${a.verifyFail} (${e.message})`
+      const missing = e.message === 'NOT_CONFIGURED' || e.message === 'HTTP 404'
+      if (missing) setManual(true)
+      const text = e.message === 'CANCELLED' ? a.cancelled : missing ? a.notReady : `${a.verifyFail} (${e.message})`
       setMsg({ text, error: true })
     }
     await load()
@@ -61,11 +63,12 @@ export default function Premium({ a, lang, email, until, onPaid }) {
       <div className="auth">
         <h3 className="gold"><LuCrown /> {a.premium}</h3>
         <span>{until ? a.until.replace('{d}', date(until)) : a.notActive}</span>
-        {AUTO_PAY ? <button className="primary" disabled={busy} onClick={pay}>{until ? a.renew : a.subscribe}</button> : <>
-          <a className="primary" href={PAY_LINK} target="_blank" rel="noopener noreferrer">{until ? a.renew : a.subscribe}</a>
+        <button className="primary" disabled={busy} onClick={pay}>{until ? a.renew : a.subscribe}</button>
+        {manual && <>
+          <a className="link" href={PAY_LINK} target="_blank" rel="noopener noreferrer">razorpay.me/@Kingcreation</a>
           <small>{a.steps.replace('{e}', email)}</small>
-          <button className="link" disabled={busy} onClick={check}>{a.check}</button>
         </>}
+        <button className="link" disabled={busy} onClick={check}>{a.check}</button>
         {msg.text && <p className={msg.error ? 'note error' : 'note'} role="status">{msg.text}</p>}
         {!!history.length && <><b>{a.history}</b>{history.map((h) => <small key={h.id}>{date(h.created_at)} · ₹{h.amount_paise / 100} · {a[h.status]}</small>)}</>}
       </div>
