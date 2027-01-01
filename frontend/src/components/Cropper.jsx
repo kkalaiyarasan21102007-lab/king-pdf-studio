@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { detectCorners } from '../utils/ocr/image.js'
 
-export default function Cropper({ source, auto, label, s, onDone, onCancel }) {
+export default function Cropper({ source, auto, initial, label, s, onDone, onCancel }) {
   const holder = useRef(null)
-  const [points, setPoints] = useState(() => (auto ? detectCorners(source) : [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]))
+  const [points, setPoints] = useState(() => initial || (auto ? detectCorners(source) : [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]))
   useEffect(() => { holder.current.querySelector('.frame').replaceChildren(source) }, [source])
   function drag(i, e) {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return

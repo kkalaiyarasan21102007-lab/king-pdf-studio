@@ -130,3 +130,35 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cbd5e1}
 @media(min-width:700px){.scan-actions{bottom:10px}}
 @media(orientation:landscape){.scan-big{max-height:34vh}}
 .gate main{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding-bottom:20px}
+/* In-app camera */
+.scan-start button{display:flex;align-items:center;gap:8px;border:0;font-weight:600;padding:14px 20px;border-radius:30px;background:#f5c451;color:#0f172a}
+.scan-add button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:0;background:none;font-size:13px;font-weight:600}
+.scan-saved{margin:0;text-align:center;font-size:12px;color:#64748b}
+.scan-item{display:flex;gap:8px;align-items:center;background:#fff;color:#0f172a;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #0f172a12}
+.scan-item button{border:0;background:none;padding:6px;text-align:left} .scan-item .grow{display:flex;flex-direction:column}
+[data-theme=dark] .scan-item{background:#17212b;color:#e2e8f0}
+.cam{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:#000;color:#fff}
+.cam button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:#fff}
+.cam button:disabled{opacity:.35}
+.cam-top,.cam-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px}
+.cam-top>button{min-width:44px;min-height:44px;font-size:22px} .cam-flash{flex-direction:column;gap:0!important} .cam-flash small{color:#fff;font-size:10px}
+.cam-modes{display:flex;background:#ffffff1f;border-radius:24px;padding:3px} .cam-modes button{padding:8px 14px;border-radius:20px;font-size:13px}
+.cam-modes button[aria-pressed=true]{background:#f5c451;color:#0f172a;font-weight:700}
+.cam-stage{position:relative;flex:1;min-height:0}
+.cam-stage video,.cam-stage>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cam-stage>svg polygon{fill:#f5c45130;stroke:#f5c451;stroke-width:4;vector-effect:non-scaling-stroke}
+.cam-stage>svg rect{fill:none;stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke}
+.cam-stage>svg line{stroke:#f5c451;stroke-width:3;stroke-dasharray:10 8;vector-effect:non-scaling-stroke}
+.cam-hint{position:absolute;left:12px;right:12px;bottom:8px;margin:0 auto;width:fit-content;max-width:calc(100% - 24px);background:#000a;border-radius:16px;padding:7px 14px;font-size:13px;text-align:center}
+.cam-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:#0b3b3a;margin:0}
+.cam-msg>svg{font-size:52px;color:#f5c451} .cam-msg h3,.cam-msg p{margin:0;max-width:340px}
+.cam button.cam-primary{background:#f5c451;color:#0f172a;font-weight:700;border-radius:30px;padding:13px 22px}
+.cam-link{text-decoration:underline;padding:8px}
+.cam-auto{width:72px;font-size:12px;border:1px solid #ffffff55!important;border-radius:18px;padding:8px 0}
+.cam button.cam-shutter{width:76px;height:76px;border-radius:50%;padding:5px;background:conic-gradient(#f5c451 var(--p),#fff 0)}
+.cam-shutter span{width:100%;height:100%;border-radius:50%;background:#fff;border:4px solid #000}
+.cam button.cam-thumb{position:relative;width:72px;height:56px;border:2px solid #fff;border-radius:10px;overflow:visible}
+.cam-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
+.cam-thumb b{position:absolute;top:-10px;right:-8px;min-width:24px;border-radius:12px;background:#f5c451;color:#0f172a;font-size:12px;padding:3px 6px}
+@media(orientation:landscape) and (max-height:600px){.cam-top,.cam-bottom{padding:4px 14px}.cam button.cam-shutter{width:60px;height:60px}}
+.scan-actions{flex-wrap:wrap} .scan-actions button{min-width:56px}

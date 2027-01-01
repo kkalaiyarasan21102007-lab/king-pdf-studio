@@ -142,7 +142,7 @@ export default function App() {
           : page === 'scan' ? null
           : page === 'files' ? <Files a={accountText[lang]} uid={uid} p={pdfText[lang]} />
           : null}
-        {scanned && <div hidden={page !== 'scan'}><Scanner s={scanText[lang]} p={pdfText[lang]} /></div>}
+        {scanned && <div hidden={page !== 'scan'}><Scanner s={scanText[lang]} p={pdfText[lang]} onExit={() => setPage('home')} /></div>}
         {page === 'premium' && (
           <>
             {session && !recovering && (STORE_BUILD

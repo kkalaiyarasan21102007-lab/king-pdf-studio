@@ -16,7 +16,7 @@ const pixels = (c) => c.getContext('2d', { willReadFrequently: true }).getImageD
 const lum = (d, i) => (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8
 
 // மூலைகள் [x,y] 0..1: மேல்-இடது, மேல்-வலது, கீழ்-வலது, கீழ்-இடது
-export function detectCorners(canvas) {
+function largestBright(canvas) {
   const k = Math.min(1, 320 / Math.max(canvas.width, canvas.height))
   const s = makeCanvas(Math.round(canvas.width * k), Math.round(canvas.height * k))
   s.getContext('2d').drawImage(canvas, 0, 0, s.width, s.height)
@@ -54,7 +54,24 @@ export function detectCorners(canvas) {
     }
     if (n > size) { size = n; found = c.map(([, p]) => [(p % W) / (W - 1), Math.floor(p / W) / (H - 1)]) }
   }
-  return size > W * H * 0.2 ? found : [[0, 0], [1, 0], [1, 1], [0, 1]]
+  return { corners: found, region: size / (W * H) }
+}
+const FULL = () => [[0, 0], [1, 0], [1, 1], [0, 1]]
+export function detectCorners(canvas) {
+  const { corners, region } = largestBright(canvas)
+  return region > 0.2 ? corners : FULL()
+}
+// Live preview-க்கு: உண்மையான நாற்கோணத் தாள் தெரிந்தால் மட்டும் மூலைகள், இல்லையென்றால் null
+export function findQuad(canvas, min = 0.15) {
+  const { corners, region } = largestBright(canvas)
+  if (!corners) return null
+  let area = 0
+  corners.forEach(([x, y], i) => {
+    const [x2, y2] = corners[(i + 1) % 4]
+    area += x * y2 - x2 * y
+  })
+  area = Math.abs(area) / 2
+  return area > min && area < 0.97 && region > area * 0.6 && region < area * 1.25 ? corners : null
 }
 
 function solve(A, b) {

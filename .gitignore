@@ -4,3 +4,6 @@ dist/
 *.keystore
 *.jks
 android/
+*.p12
+*.b64
+keystore.properties

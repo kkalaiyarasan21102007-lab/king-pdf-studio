@@ -64,3 +64,7 @@ Camera/Gallery -> 4 மூலை crop -> நிழல் நீக்கம் -
 - `frontend/razorpay/` native checkout-ஐ test APK-ல் சேர்க்கிறது (Amazon APK-ல் நீக்கப்படும்).
 - Vercel env: `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` சேர்த்து Redeploy. புதிய APK தேவையில்லை.
 - சோதனைக்கு `rzp_test_` keys; உண்மையான பணத்துக்கு `rzp_live_` keys (Razorpay KYC தேவை).
+
+## Scanner, signing
+- docs/SCANNER.md, docs/RELEASE-SIGNING.md
+- Amazon-க்கு King-PDF-Studio-amazon.apk மட்டும் upload செய்யவும்.

@@ -8,6 +8,7 @@ import com.razorpay.PaymentResultWithDataListener;
 public class MainActivity extends BridgeActivity implements PaymentResultWithDataListener {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ScannerPermissionPlugin.class);
         registerPlugin(RazorpayPayPlugin.class);
         super.onCreate(savedInstanceState);
     }

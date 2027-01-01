@@ -31,27 +31,49 @@ jobs:
           grep -n "version" android/app/build.gradle
       - name: Test APK
         run: |
+          python3 native/setup.py
           python3 razorpay/setup.py
           (cd android && chmod +x gradlew && ./gradlew assembleDebug)
-          cp android/app/build/outputs/apk/debug/app-debug.apk ../King-PDF-Studio.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../King-PDF-Studio-TEST-debug.apk
       - name: Amazon Appstore APK (release)
+        env:
+          # GitHub → Settings → Secrets → Actions. docs/RELEASE-SIGNING.md பார்க்கவும்
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           python3 amazon/setup.py
           VITE_STORE=amazon npm run build
           npx cap copy android
-          (cd android && ./gradlew assembleRelease)
+          (cd android && ./gradlew clean assembleRelease)
           tools=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          # Amazon தன் certificate-ஆல் மீண்டும் sign செய்கிறது; அதனால் இங்கே ஒருமுறை key போதும்
-          pass=$(openssl rand -hex 16)
-          keytool -genkeypair -keystore /tmp/upload.jks -storepass $pass -keypass $pass -alias upload -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=King Creation"
+          ks=$RUNNER_TEMP/release.jks
+          trap 'rm -f "$ks"' EXIT
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$ks"
+            alias=king
+          elif [ -n "$KEYSTORE_B64$KS_PASS" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD இரண்டும் தேவை"; exit 1
+          else
+            # Amazon தன் signature-ஆல் மீண்டும் sign செய்கிறது; key இல்லாவிட்டால் ஒருமுறை release key
+            echo "::warning::சொந்த release key இல்லை - தற்காலிக key பயன்படுகிறது"
+            export KS_PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$ks" -storepass:env KS_PASS -keypass:env KS_PASS -alias upload -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=King Creation"
+            alias=upload
+          fi
+          out=../King-PDF-Studio-amazon.apk
           $tools/zipalign -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
-          $tools/apksigner sign --ks /tmp/upload.jks --ks-pass pass:$pass --out ../King-PDF-Studio-amazon.apk /tmp/aligned.apk
-          $tools/apksigner verify ../King-PDF-Studio-amazon.apk
+          $tools/apksigner sign --ks "$ks" --ks-key-alias $alias --ks-pass env:KS_PASS --key-pass env:KS_PASS --out $out /tmp/aligned.apk
+          # Amazon நிராகரிக்கும் விஷயங்கள் இருந்தால் build-ஐ நிறுத்து
+          $tools/apksigner verify --print-certs $out | tee /tmp/certs.txt
+          if grep -q "Android Debug" /tmp/certs.txt; then echo "::error::DEBUG certificate"; exit 1; fi
+          $tools/aapt dump badging $out > /tmp/badging.txt
+          grep -E "^package|^sdkVersion|^targetSdkVersion|^uses-permission" /tmp/badging.txt
+          if grep -q "^application-debuggable" /tmp/badging.txt; then echo "::error::debuggable APK"; exit 1; fi
       - name: Release
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" King-PDF-Studio.apk King-PDF-Studio-amazon.apk --title "King PDF Studio build ${{ github.run_number }}" --notes "King-PDF-Studio.apk = test; -amazon.apk = Amazon Appstore upload" --latest
+        run: gh release create "build-${{ github.run_number }}" King-PDF-Studio-TEST-debug.apk King-PDF-Studio-amazon.apk --title "King PDF Studio build ${{ github.run_number }}" --notes "Amazon Appstore-க்கு King-PDF-Studio-amazon.apk மட்டும். TEST-debug.apk = சோதனைக்கு; upload செய்யக் கூடாது." --latest
   smoke:
     needs: apk
     runs-on: ubuntu-latest

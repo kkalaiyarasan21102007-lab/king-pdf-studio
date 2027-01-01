@@ -1,33 +1,57 @@
-import { useRef, useState } from 'react'
-import { LuArrowLeft, LuArrowRight, LuCamera, LuCheck, LuFileText, LuImage, LuImagePlus, LuPlus, LuRotateCw, LuScanLine, LuScanText, LuTrash2 } from 'react-icons/lu'
+import { useEffect, useRef, useState } from 'react'
+import { LuArrowLeft, LuArrowRight, LuCamera, LuCheck, LuFileText, LuImage, LuImagePlus, LuPlus, LuRotateCw, LuRotateCcw, LuCrop, LuRefreshCw, LuScanLine, LuScanText, LuTrash2 } from 'react-icons/lu'
 import Cropper from '../components/Cropper.jsx'
 import Result from '../components/Result.jsx'
 import { loadImage, warp, enhance, rotate } from '../utils/ocr/image.js'
 import { recognizePages } from '../utils/ocr/recognize.js'
 import { readBlocks, toDocx, toPdf, toTxt } from '../utils/ocr/export.js'
 import { imagesToPdf } from '../utils/pdf/index.js'
+import CameraScanner from '../components/CameraScanner.jsx'
+import { listScans, removeScan, saveScan } from '../services/scanStore.js'
+import { useBack } from '../hooks.js'
 
 const FILTERS = ['magic', 'original', 'gray', 'bw']
-const render = (page) => {
-  const canvas = rotate(enhance(page.base, page.filter), page.turns)
-  return { ...page, canvas, url: canvas.toDataURL('image/jpeg', 0.7) }
+const toBlob = (canvas, type = 'image/jpeg') => new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('IMAGE'))), type, 0.9))
+// நினைவகம் குறைவாக இருக்க canvas-களை வைத்திருக்காமல் JPEG Blob-ஆக வைக்கிறோம்
+async function render(page) {
+  const source = await loadImage(page.raw)
+  const blob = await toBlob(rotate(enhance(warp(source, page.points), page.filter), page.turns))
+  return { ...page, blob, url: URL.createObjectURL(blob) }
 }
+const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+const defaultName = () => `Scan ${new Date().toLocaleDateString('en-CA')}`
 const TOOLBAR = [['B', 'bold'], ['I', 'italic'], ['U', 'underline'], ['⇤', 'justifyLeft'], ['↔', 'justifyCenter'], ['⇥', 'justifyRight'], ['•', 'insertUnorderedList'], ['1.', 'insertOrderedList']]
 
-export default function Scanner({ s, p }) {
+export default function Scanner({ s, p, onExit }) {
   const [queue, setQueue] = useState([])        // crop செய்ய வேண்டிய படங்கள்
-  const [pages, setPages] = useState([])        // { id, base, filter, turns, canvas, url }
+  const [pages, setPages] = useState([])        // { id, raw, points, filter, turns, blob, url }
   const [figure, setFigure] = useState(null)    // document-ல் சேர்க்க வேண்டிய படம்
   const [view, setView] = useState('pages')     // pages | doc
   const [filter, setFilter] = useState('magic')
   const [selected, setSelected] = useState(null)
-  const [name, setName] = useState(() => `Scan ${new Date().toLocaleDateString('en-CA')}`)
+  const [name, setName] = useState(defaultName)
+  const [camera, setCamera] = useState(null)    // { mode, replace }
+  const [recrop, setRecrop] = useState(null)    // { id, canvas, points }
+  const [history, setHistory] = useState([])
+  const scanId = useRef(newId())
+  const count = useRef(0)
+  count.current = pages.length
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [out, setOut] = useState(null)
   const editor = useRef(null)
-  const nextId = useRef(1)
-  const busy = status !== ''
+    const busy = status !== ''
+  const reload = () => listScans().then((all) => setHistory(all)).catch(() => {})
+  useEffect(() => { reload() }, [])
+  // பக்கங்கள் மாறும்போதெல்லாம் app-க்குள் தானாகச் சேமிப்பு
+  useEffect(() => {
+    if (!pages.length) return
+    const id = scanId.current
+    const timer = setTimeout(() => {
+      saveScan({ id, name, updated: Date.now(), pages: pages.map(({ url, ...keep }) => keep) }).then(reload).catch(() => setError(s.saveFail))
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [pages, name])
 
   async function work(fn) {
     setError(''); setStatus(p.working)
@@ -48,37 +72,83 @@ export default function Scanner({ s, p }) {
     })
   }
   const addPage = (points) => work(async () => {
-    const page = render({ id: nextId.current++, base: warp(queue[0], points), filter, turns: 0 })
+    const page = await render({ id: newId(), raw: await toBlob(queue[0]), points, filter, turns: 0 })
     setPages((all) => [...all, page])
     setQueue((q) => q.slice(1)); setOut(null)
   })
+  // Camera-விலிருந்து: 1 பக்கம் (single) அல்லது 2 பக்கங்கள் (book)
+  async function captured(shots) {
+    const made = []
+    for (const shot of shots) made.push(await render({ id: newId(), raw: await toBlob(shot.raw), points: shot.points, filter, turns: 0 }))
+    const replace = camera?.replace
+    setPages((all) => {
+      const i = all.findIndex((x) => x.id === replace)
+      if (i < 0) return [...all, ...made]
+      URL.revokeObjectURL(all[i].url)
+      return [...all.slice(0, i), ...made, ...all.slice(i + 1)]
+    })
+    setOut(null)
+    if (replace) window.history.back()
+  }
+  function cameraClosed() {
+    setCamera(null)
+    if (!count.current) onExit() // எதுவும் scan செய்யவில்லை என்றால் முகப்புக்கு
+  }
+  const openCamera = (replace) => { setError(''); setOut(null); setSelected(null); setView('pages'); setCamera({ mode: 'single', replace }) }
   const change = (id, patch) => work(async () => {
-    const next = render({ ...pages.find((x) => x.id === id), ...patch })
+    const old = pages.find((x) => x.id === id)
+    const next = await render({ ...old, ...patch })
+    URL.revokeObjectURL(old.url)
     setPages((all) => all.map((x) => (x.id === id ? next : x))); setOut(null)
     if (patch.filter) setFilter(patch.filter)
   })
+  const startCrop = (page) => work(async () => setRecrop({ id: page.id, canvas: await loadImage(page.raw), points: page.points }))
+  const newScan = () => {
+    pages.forEach((x) => URL.revokeObjectURL(x.url))
+    scanId.current = newId()
+    setPages([]); setSelected(null); setOut(null); setName(defaultName()); setView('pages')
+    if (editor.current) editor.current.innerHTML = ''
+  }
+  const openScan = (scan) => {
+    newScan()
+    scanId.current = scan.id
+    setName(scan.name)
+    setPages(scan.pages.map((x) => ({ ...x, url: URL.createObjectURL(x.blob) })))
+  }
+  const deleteScan = (scan) => {
+    if (window.confirm(s.deleteScan.replace('{n}', scan.name))) removeScan(scan.id).then(reload)
+  }
   const move = (i, d) => { setPages((all) => { const a = [...all]; [a[i], a[i + d]] = [a[i + d], a[i]]; return a }); setOut(null) }
-  const remove = (id) => { setPages((all) => all.filter((x) => x.id !== id)); setSelected(null); setOut(null) }
+  const remove = (id) => {
+    URL.revokeObjectURL(pages.find((x) => x.id === id).url)
+    const rest = pages.filter((x) => x.id !== id)
+    setPages(rest); setOut(null); window.history.back()
+    if (!rest.length) removeScan(scanId.current).then(reload)
+  }
   const fileName = () => name.trim().replace(/[\\/:*?"<>|]+/g, '-') || 'scan'
 
   const ocr = () => {
     if (editor.current.textContent.trim() && !window.confirm(s.redo)) return
     work(async () => {
       setStatus(s.first)
-      const html = await recognizePages(pages.map((x) => x.canvas), (n, percent) => setStatus(s.reading.replace('{p}', n).replace('{n}', percent)))
+      const html = await recognizePages(pages.map((x) => x.blob), (n, percent) => setStatus(s.reading.replace('{p}', n).replace('{n}', percent)))
       editor.current.innerHTML = html.join('<hr>')
       setOut(null); setView('doc')
     })
   }
-  const scansPdf = () => work(async () => {
+  const imageFiles = async (type, ext) => {
     const files = []
     for (const [i, page] of pages.entries()) {
-      const blob = await new Promise((r) => page.canvas.toBlob(r, 'image/jpeg', 0.9))
-      files.push(new File([blob], `scan-${i + 1}.jpg`, { type: 'image/jpeg' }))
+      const blob = type === 'image/jpeg' ? page.blob : await toBlob(await loadImage(page.blob), type)
+      files.push(new File([blob], `${fileName()}-${i + 1}.${ext}`, { type }))
     }
-    const pdf = await imagesToPdf(files, () => {})
+    return files
+  }
+  const scansPdf = () => work(async () => {
+    const pdf = await imagesToPdf(await imageFiles('image/jpeg', 'jpg'), () => {})
     setOut(new File([pdf], `${fileName()}.pdf`, { type: 'application/pdf' }))
   })
+  const scansImages = (type, ext) => work(async () => setOut(await imageFiles(type, ext)))
   const exportAs = (make) => work(async () => {
     const blocks = readBlocks(editor.current)
     if (!blocks.length) throw new Error('EMPTY')
@@ -91,13 +161,13 @@ export default function Scanner({ s, p }) {
     editor.current.append(img)
     setFigure(null); setView('doc')
   })
-  const copy = (c) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d').drawImage(c, 0, 0); return n }
-
-  const cropping = queue[0] || figure
+  const applyCrop = (points) => { const id = recrop.id; setRecrop(null); change(id, { points }) }
+  const cropping = queue[0] || figure || recrop
   const index = pages.findIndex((x) => x.id === selected)
   const page = pages[index]
-  const capture = (icon, label, props) => (
-    <label>{icon}<span>{label}</span><input type="file" accept="image/*" onChange={pick} disabled={busy} {...props} /></label>
+  useBack(Boolean(page) && !cropping && !camera, () => setSelected(null))
+  const gallery = (icon) => (
+    <label>{icon}<span>{s.gallery}</span><input type="file" accept="image/*" multiple onChange={pick} disabled={busy} /></label>
   )
   return (
     <div className="tool">
@@ -107,6 +177,9 @@ export default function Scanner({ s, p }) {
       {queue[0] && <Cropper key={queue.length} source={queue[0]} auto label={s.use} s={s} onDone={addPage} onCancel={() => setQueue((q) => q.slice(1))} />}
       {!queue[0] && figure && <Cropper key="figure" source={figure} label={s.figure} s={s} onDone={insertFigure} onCancel={() => setFigure(null)} />}
 
+      {recrop && <Cropper key={recrop.id} source={recrop.canvas} initial={recrop.points} label={s.apply} s={s} onDone={applyCrop} onCancel={() => setRecrop(null)} />}
+      {camera && <CameraScanner s={s} startMode={camera.mode} count={pages.length} thumb={pages[pages.length - 1]?.url} onCapture={captured} onClose={cameraClosed} />}
+
       {!cropping && view === 'pages' && !page && (
         <>
           {!pages.length ? (
@@ -115,8 +188,8 @@ export default function Scanner({ s, p }) {
               <h3>{s.title}</h3>
               <p>{s.hint}</p>
               <div className="scan-start">
-                {capture(<LuCamera />, s.camera, { capture: 'environment' })}
-                {capture(<LuImage />, s.gallery, { multiple: true })}
+                <button disabled={busy} onClick={() => openCamera()}><LuCamera />{s.camera}</button>
+                {gallery(<LuImage />)}
               </div>
             </div>
           ) : (
@@ -130,16 +203,33 @@ export default function Scanner({ s, p }) {
                   </button>
                 ))}
                 <div className="scan-add">
-                  {capture(<LuPlus />, s.add, { capture: 'environment' })}
-                  {capture(<LuImagePlus />, s.gallery, { multiple: true })}
+                  <button disabled={busy} onClick={() => openCamera()}><LuPlus /><span>{s.add}</span></button>
+                  {gallery(<LuImagePlus />)}
                 </div>
               </div>
               <div className="scan-actions">
                 <button disabled={busy} onClick={scansPdf}><LuFileText />PDF</button>
+                <button disabled={busy} onClick={() => scansImages('image/jpeg', 'jpg')}><LuImage />JPG</button>
+                <button disabled={busy} onClick={() => scansImages('image/png', 'png')}><LuImage />PNG</button>
                 <button disabled={busy} onClick={ocr}><LuScanText />OCR</button>
                 <button onClick={() => { setOut(null); setView('doc') }}><LuCheck />{s.document}</button>
               </div>
+              <p className="scan-saved">{s.autoSaved}</p>
+              <button className="link" disabled={busy} onClick={newScan}>{s.newScan}</button>
             </>
+          )}
+          {!pages.length && !!history.length && (
+            <section>
+              <h2>{s.savedScans}</h2>
+              <div className="list">
+                {history.map((scan) => (
+                  <div className="scan-item" key={scan.id}>
+                    <button className="grow" onClick={() => openScan(scan)}><b>{scan.name}</b><small>{scan.pages.length} · {new Date(scan.updated).toLocaleString()}</small></button>
+                    <button aria-label={`${s.remove} ${scan.name}`} onClick={() => deleteScan(scan)}><LuTrash2 /></button>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
         </>
       )}
@@ -147,7 +237,7 @@ export default function Scanner({ s, p }) {
       {!cropping && view === 'pages' && page && (
         <div className="scan-view">
           <div className="scan-top">
-            <button onClick={() => setSelected(null)}><LuArrowLeft />{s.done}</button>
+            <button onClick={() => window.history.back()}><LuArrowLeft />{s.done}</button>
             <b>{s.page} {index + 1} / {pages.length}</b>
           </div>
           <img className="scan-big" src={page.url} alt={`${s.page} ${index + 1}`} />
@@ -155,10 +245,13 @@ export default function Scanner({ s, p }) {
             {FILTERS.map((f) => <button key={f} aria-pressed={page.filter === f} disabled={busy} onClick={() => change(page.id, { filter: f })}>{s[f]}</button>)}
           </div>
           <div className="scan-actions">
-            <button disabled={busy} onClick={() => change(page.id, { turns: (page.turns + 1) % 4 })}><LuRotateCw />{s.rotate}</button>
+            <button disabled={busy} onClick={() => startCrop(page)}><LuCrop />{s.crop}</button>
+            <button disabled={busy} onClick={() => change(page.id, { turns: (page.turns + 3) % 4 })}><LuRotateCcw />{s.rotateLeft}</button>
+            <button disabled={busy} onClick={() => change(page.id, { turns: (page.turns + 1) % 4 })}><LuRotateCw />{s.rotateRight}</button>
+            <button disabled={busy} onClick={() => openCamera(page.id)}><LuRefreshCw />{s.retake}</button>
             <button disabled={index === 0 || busy} onClick={() => move(index, -1)}><LuArrowLeft />{s.up}</button>
             <button disabled={index === pages.length - 1 || busy} onClick={() => move(index, 1)}><LuArrowRight />{s.down}</button>
-            <button disabled={busy} onClick={() => { setSelected(null); setFigure(copy(page.canvas)) }}><LuImagePlus />{s.picture}</button>
+            <button disabled={busy} onClick={() => work(async () => { const canvas = await loadImage(page.blob); window.history.back(); setFigure(canvas) })}><LuImagePlus />{s.picture}</button>
             <button disabled={busy} onClick={() => remove(page.id)}><LuTrash2 />{s.remove}</button>
           </div>
         </div>
@@ -179,7 +272,7 @@ export default function Scanner({ s, p }) {
         </div>
         <button className="link" onClick={() => { setOut(null); setView('pages') }}>{s.back}</button>
       </div>
-      {out && !cropping && <Result file={out} p={p} />}
+      {out && !cropping && [out].flat().map((file) => <Result key={file.name} file={file} p={p} />)}
     </div>
   )
 }
