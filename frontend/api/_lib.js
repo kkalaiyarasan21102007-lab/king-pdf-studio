@@ -8,7 +8,8 @@ const env = () => ({
   keyId: process.env.RAZORPAY_KEY_ID,
   secret: process.env.RAZORPAY_KEY_SECRET,
 })
-export const configured = () => Object.values(env()).every(Boolean)
+const RAZORPAY = ['SUPABASE_SERVICE_ROLE_KEY', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET']
+export const configured = (need = RAZORPAY) => Boolean(env().url) && need.every((name) => process.env[name])
 export const keyId = () => env().keyId
 
 export async function db(path, { method = 'GET', body, prefer } = {}) {
@@ -48,7 +49,7 @@ export function validSignature(text, signature, secret) {
   return expected.length === signature.length && timingSafeEqual(Buffer.from(expected), Buffer.from(signature))
 }
 
-export function guard(handler) {
+export function guard(handler, need) {
   return async (req, res) => {
     // Android app (https://localhost) இந்த API-ஐ அழைக்க
     if (req.headers.origin === 'https://localhost') {
@@ -57,7 +58,7 @@ export function guard(handler) {
       if (req.method === 'OPTIONS') return res.status(204).end()
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' })
-    if (!configured()) return res.status(503).json({ error: 'NOT_CONFIGURED' })
+    if (!configured(need)) return res.status(503).json({ error: 'NOT_CONFIGURED' })
     try { await handler(req, res) } catch (e) {
       console.error(e)
       res.status(500).json({ error: 'SERVER' })

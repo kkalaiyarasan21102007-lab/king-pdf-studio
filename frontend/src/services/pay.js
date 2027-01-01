@@ -1,7 +1,7 @@
 import { supabase } from './supabase.js'
 import { isNative, WEB_URL } from './native.js'
 
-async function api(path, body) {
+export async function api(path, body) {
   const { data } = await supabase.auth.getSession()
   const res = await fetch(`${isNative ? WEB_URL : ''}/api/${path}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` }, body: JSON.stringify(body || {}),

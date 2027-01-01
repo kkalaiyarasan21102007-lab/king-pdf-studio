@@ -18,6 +18,8 @@ import { editText } from './i18n/edit.js'
 import EditTool from './pages/EditTool.jsx'
 import { premiumUntil } from './services/premium.js'
 import Premium from './components/Premium.jsx'
+import AmazonPremium from './components/AmazonPremium.jsx'
+import { restore } from './services/amazon.js'
 import Files from './pages/Files.jsx'
 import { STORE_BUILD } from './data/tools.js'
 import { accountText } from './i18n/account.js'
@@ -48,7 +50,10 @@ export default function App() {
   useEffect(() => {
     let live = true
     setPremium(null)
-    premiumUntil(uid).then((until) => { if (live) setPremium(until) }).catch(() => {})
+    const read = () => premiumUntil(uid).then((until) => { if (live) setPremium(until) }).catch(() => {})
+    read()
+    // Amazon subscription புதுப்பிப்பை app திறக்கும்போது சரிபார்த்தல்
+    if (STORE_BUILD && uid) restore().then(read).catch(() => {})
     return () => { live = false }
   }, [uid])
   const refreshPremium = async () => setPremium(await premiumUntil(uid))
@@ -102,7 +107,9 @@ export default function App() {
         {isHome ? <Dashboard query={query} onPick={open} t={t} />
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
-              {!STORE_BUILD && session && !recovering && <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />}
+              {session && !recovering && (STORE_BUILD
+                ? <AmazonPremium key={'p' + uid} a={accountText[lang]} lang={lang} until={premium} onPaid={refreshPremium} />
+                : <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />)}
               <Settings t={t} lang={lang} go={setPage} />
               <label className="row check"><input type="checkbox" checked={dark} onChange={(ev) => setDark(ev.target.checked)} /> {editText[lang].dark}</label>
             </>

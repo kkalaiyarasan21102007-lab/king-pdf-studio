@@ -1,0 +1,26 @@
+# cap add android-க்குப் பிறகு Amazon In-App Purchase-ஐச் சேர்த்தல் (CI-ல் ஓடும்)
+import pathlib, shutil
+app = pathlib.Path('android/app')
+java = app / 'src/main/java/com/kingcreation/pdfstudio'
+for name in ['AmazonIapPlugin.java', 'MainActivity.java']:
+    shutil.copy(f'amazon/{name}', java / name)
+
+def edit(path, old, new):
+    text = path.read_text()
+    assert old in text, f'{old!r} not found in {path}'
+    path.write_text(text.replace(old, new, 1))
+
+edit(app / 'build.gradle', 'dependencies {', "dependencies {\n    implementation 'com.amazon.device:amazon-appstore-sdk:3.0.9'")
+edit(app / 'src/main/AndroidManifest.xml', '</application>', '''    <receiver android:name="com.amazon.device.iap.ResponseReceiver" android:exported="true"
+            android:permission="com.amazon.inapp.purchasing.Permission.NOTIFY">
+            <intent-filter><action android:name="com.amazon.inapp.purchasing.NOTIFY" /></intent-filter>
+        </receiver>
+    </application>''')
+
+key = pathlib.Path('amazon/AppstoreAuthenticationKey.pem')
+if key.exists():
+    assets = app / 'src/main/assets'
+    assets.mkdir(parents=True, exist_ok=True)
+    shutil.copy(key, assets / key.name)
+else:
+    print('::warning::AppstoreAuthenticationKey.pem இல்லை - Amazon purchase வேலை செய்யாமல் போகலாம்')

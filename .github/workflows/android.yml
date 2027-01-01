@@ -35,6 +35,7 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk ../King-PDF-Studio.apk
       - name: Amazon Appstore APK (release)
         run: |
+          python3 amazon/setup.py
           VITE_STORE=amazon npm run build
           npx cap copy android
           (cd android && ./gradlew assembleRelease)

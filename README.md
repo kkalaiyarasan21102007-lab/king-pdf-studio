@@ -53,3 +53,9 @@ Camera/Gallery -> 4 மூலை crop -> நிழல் நீக்கம் -
 - Admin ஆக: Supabase SQL editor-ல் `insert into public.admins select id from auth.users where email = 'உங்கள்-email';`
 - APK: GitHub → Releases (Actions தானாக உருவாக்கும்). இது test (debug) APK; Play Store-க்கு signed AAB தேவை.
 - Premium பூட்டு app-க்குள் நடக்கிறது; PDF வேலை phone-லேயே நடப்பதால் தொழில்நுட்பம் தெரிந்தவர் அதைத் தாண்ட முடியும். Payment உறுதிப்படுத்துதல் server-ல் நடக்கிறது.
+
+## Amazon In-App Purchase (Premium ₹5)
+- Amazon console: subscription SKU `com.kingcreation.pdfstudio.premium.monthly` (parent `com.kingcreation.pdfstudio.premium`).
+- Console-ன் Public Key → `frontend/amazon/AppstoreAuthenticationKey.pem`.
+- Vercel env: `SUPABASE_SERVICE_ROLE_KEY`, `AMAZON_SHARED_SECRET` (chat/GitHub-ல் போடாதீர்கள்).
+- Database: `database/005_amazon_iap.sql`. சோதனைக்கு Amazon App Tester + Fire device தேவை.

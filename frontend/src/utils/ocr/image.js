@@ -108,7 +108,9 @@ export function warp(canvas, corners) {
 }
 
 // பின்னணி வெளிச்சத்தை மதிப்பிட்டு வகுப்பதால் நிழல் குறையும்
-export function enhance(canvas) {
+// mode: original | magic (நிறத்துடன்) | gray | bw
+export function enhance(canvas, mode = 'gray') {
+  if (mode === 'original') return canvas
   const step = 16
   const small = makeCanvas(Math.ceil(canvas.width / step), Math.ceil(canvas.height / step))
   const src = pixels(canvas), bg = small.getContext('2d').createImageData(small.width, small.height)
@@ -129,10 +131,26 @@ export function enhance(canvas) {
   const light = pixels(big).data
   const out = makeCanvas(canvas.width, canvas.height), res = out.getContext('2d').createImageData(canvas.width, canvas.height)
   for (let i = 0; i < src.data.length; i += 4) {
-    const v = Math.min(255, Math.max(0, ((lum(src.data, i) * 255) / Math.max(40, light[i]) - 40) * 1.19))
-    res.data[i] = res.data[i + 1] = res.data[i + 2] = v
+    const k = 255 / Math.max(40, light[i])
+    const fix = (v) => (v * k - 40) * 1.19 // res.data 0..255-க்குள் தானாக வைக்கும்
+    if (mode === 'magic') for (let c = 0; c < 3; c++) res.data[i + c] = fix(src.data[i + c])
+    else {
+      const v = fix(lum(src.data, i))
+      res.data[i] = res.data[i + 1] = res.data[i + 2] = mode === 'bw' ? (v > 165 ? 255 : 0) : v
+    }
     res.data[i + 3] = 255
   }
   out.getContext('2d').putImageData(res, 0, 0)
+  return out
+}
+
+export function rotate(canvas, turns) {
+  if (!(turns % 4)) return canvas
+  const side = turns % 2
+  const out = makeCanvas(side ? canvas.height : canvas.width, side ? canvas.width : canvas.height)
+  const ctx = out.getContext('2d')
+  ctx.translate(out.width / 2, out.height / 2)
+  ctx.rotate((turns * Math.PI) / 2)
+  ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2)
   return out
 }
