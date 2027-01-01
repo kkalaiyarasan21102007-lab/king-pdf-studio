@@ -171,3 +171,37 @@ export function rotate(canvas, turns) {
   ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2)
   return out
 }
+
+// ID Card-ன் இரு பக்கங்களும் ஒரே A4 தாளில் (அசல் அளவுக்கு அருகில்: 85.6 x 54 mm)
+export function idSheet(cards) {
+  const W = 1414, H = 2000, mm = W / 210
+  const out = makeCanvas(W, H), ctx = out.getContext('2d')
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H)
+  const w = Math.round(85.6 * mm), h = Math.round(54 * mm)
+  cards.forEach((card, i) => ctx.drawImage(card, (W - w) / 2, Math.round(40 * mm) + i * (h + Math.round(20 * mm)), w, h))
+  return out
+}
+
+// வெள்ளைத் தாள் கையொப்பம் → பின்னணி இல்லாத (transparent) படம்
+export function inkOnly(canvas) {
+  const gray = enhance(canvas, 'gray')
+  const W = gray.width, H = gray.height
+  const image = gray.getContext('2d').getImageData(0, 0, W, H), d = image.data
+  let left = W, top = H, right = 0, bottom = 0, ink = 0
+  for (let i = 0; i < d.length; i += 4) {
+    const alpha = Math.min(255, Math.max(0, (190 - d[i]) * 3))
+    d[i] = d[i + 1] = d[i + 2] = 17; d[i + 3] = alpha
+    if (alpha < 120) continue
+    const x = (i / 4) % W, y = Math.floor(i / 4 / W)
+    ink++
+    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y)
+  }
+  if (ink < 50 || ink > W * H * 0.4) throw new Error('EMPTY')
+  gray.getContext('2d').putImageData(image, 0, 0)
+  const pad = 12
+  left = Math.max(0, left - pad); top = Math.max(0, top - pad)
+  right = Math.min(W - 1, right + pad); bottom = Math.min(H - 1, bottom + pad)
+  const out = makeCanvas(right - left + 1, bottom - top + 1)
+  out.getContext('2d').drawImage(gray, left, top, out.width, out.height, 0, 0, out.width, out.height)
+  return out
+}

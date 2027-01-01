@@ -141,9 +141,17 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cbd5e1}
 .cam button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:#fff}
 .cam button:disabled{opacity:.35}
 .cam-top,.cam-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px}
-.cam-top>button{min-width:44px;min-height:44px;font-size:22px} .cam-flash{flex-direction:column;gap:0!important} .cam-flash small{color:#fff;font-size:10px}
-.cam-modes{display:flex;background:#ffffff1f;border-radius:24px;padding:3px} .cam-modes button{padding:8px 14px;border-radius:20px;font-size:13px}
-.cam-modes button[aria-pressed=true]{background:#f5c451;color:#0f172a;font-weight:700}
+.cam-top>button{min-width:44px;min-height:44px;font-size:22px;gap:0} .cam-top small{color:#f5c451;font-size:11px;font-weight:700} .cam-top>button[aria-pressed=true]{color:#f5c451}
+.cam-warn{display:flex;align-items:center;gap:10px;margin:0;padding:4px 14px 8px;font-size:13px;font-weight:600} .cam-warn svg{flex:none;font-size:26px;color:#38bdf8}
+.cam-modes{display:flex;overflow-x:auto;scrollbar-width:none;flex:none;padding:0 35%} .cam-modes::-webkit-scrollbar{display:none}
+.cam .cam-modes button{flex:none;padding:10px 16px;font-size:14px;border-top:3px solid transparent;color:#cbd5e1;white-space:nowrap}
+.cam .cam-modes button[aria-pressed=true]{color:#f5c451;border-top-color:#f5c451;font-weight:700}
+.cam-sheet{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:20px;background:#000a}
+.cam-card{width:100%;max-width:380px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:14px;background:#fff;color:#0f172a}
+.cam-card h3,.cam-card p{margin:0} .cam-card label{display:flex;align-items:center;gap:12px;font-size:14px;padding:4px 0} .cam-card input{width:20px;height:20px;flex:none;accent-color:#0f4c4a}
+.cam .cam-card button{color:#0f4c4a;font-weight:700;padding:10px 14px;text-transform:uppercase;font-size:13px} .cam .cam-card button.cam-primary{color:#0f172a}
+.cam-row{display:flex;justify-content:space-between;gap:10px} .cam-row:has(button:only-child){justify-content:flex-end}
+.cam-qr{overflow-wrap:anywhere;max-height:30vh;overflow:auto;user-select:text;font-size:14px}
 .cam-stage{position:relative;flex:1;min-height:0}
 .cam-stage video,.cam-stage>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cam-stage>svg polygon{fill:#f5c45130;stroke:#f5c451;stroke-width:4;vector-effect:non-scaling-stroke}
@@ -160,5 +168,16 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cbd5e1}
 .cam button.cam-thumb{position:relative;width:72px;height:56px;border:2px solid #fff;border-radius:10px;overflow:visible}
 .cam-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
 .cam-thumb b{position:absolute;top:-10px;right:-8px;min-width:24px;border-radius:12px;background:#f5c451;color:#0f172a;font-size:12px;padding:3px 6px}
-@media(orientation:landscape) and (max-height:600px){.cam-top,.cam-bottom{padding:4px 14px}.cam button.cam-shutter{width:60px;height:60px}}
+@media(orientation:landscape) and (max-height:600px){.cam .cam-warn{display:none}.cam-top,.cam-bottom{padding:2px 14px}.cam button.cam-shutter{width:56px;height:56px}.cam .cam-modes button{padding:5px 14px}.cam-warn{padding:0 14px 2px}.cam-top>button{min-height:36px}}
 .scan-actions{flex-wrap:wrap} .scan-actions button{min-width:56px}
+
+.cam-stage>svg path.grid{fill:none;stroke:#ffffff70;stroke-width:1;vector-effect:non-scaling-stroke}
+/* Full-screen PDF viewer */
+.full{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:#111;color:#fff}
+.full-bar{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.full-bar button{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;background:none;color:#fff;font-size:22px} .full-bar button:disabled{opacity:.3} .full-bar button[aria-pressed=true]{color:#f5c451}
+.full-bar b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px} .full-bar input{flex:1;min-width:0;accent-color:#f5c451} .full-bar span{font-size:13px;white-space:nowrap}
+.full-stage{flex:1;min-height:0;overflow:hidden;touch-action:none}
+.full-stage>div{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.full-stage canvas{max-width:100%;max-height:100%;background:#fff}
+.full.night canvas{filter:invert(.9) hue-rotate(180deg)}

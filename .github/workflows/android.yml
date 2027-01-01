@@ -20,6 +20,8 @@ jobs:
       - run: npm install
       - run: npm install --no-save @capacitor/cli@7 @capacitor/android@7
       - run: npm run build
+      - name: QR reader check
+        run: npm install --no-save qrcode@1 && node qr-check.mjs
       - run: npx cap add android
       - name: App icon, splash and version
         run: |

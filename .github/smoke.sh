@@ -29,8 +29,10 @@ for name in King-PDF-Studio-TEST-debug King-PDF-Studio-amazon; do
   # Scanner: permission மறுத்தால் விளக்கத் திரை; அனுமதித்தால் app-க்குள் camera
   tap "Use free tools without login" && tap "Scan" && tap "Scan with camera" && {
     tap "Don.t allow"; shot 3-denied
-    tap "Try again"; tap "While using the app"; sleep 6; shot 4-camera
-    adb shell input keyevent KEYCODE_BACK; sleep 4; shot 5-back
+    tap "Cancel"; tap "Try again"; tap "While using the app"; sleep 6; shot 4-camera
+    tap "Book"; shot 5-book; tap "OK"; shot 6-book
+    tap "QR Scan"; shot 7-qr
+    adb shell input keyevent KEYCODE_BACK; sleep 4; shot 8-back
   }
   adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|Capacitor|chromium.*CONSOLE|Process $pkg" | tail -80 > "smoke-$name.txt"
   if [ -z "$(adb shell pidof $pkg)" ]; then echo "$name: CLOSED"; status=1; else echo "$name: RUNNING"; fi

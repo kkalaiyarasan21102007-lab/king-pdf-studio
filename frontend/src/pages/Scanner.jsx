@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LuArrowLeft, LuArrowRight, LuCamera, LuCheck, LuFileText, LuImage, LuImagePlus, LuPlus, LuRotateCw, LuRotateCcw, LuCrop, LuRefreshCw, LuScanLine, LuScanText, LuTrash2 } from 'react-icons/lu'
 import Cropper from '../components/Cropper.jsx'
 import Result from '../components/Result.jsx'
-import { loadImage, warp, enhance, rotate } from '../utils/ocr/image.js'
+import { loadImage, warp, enhance, rotate, idSheet, inkOnly } from '../utils/ocr/image.js'
 import { recognizePages } from '../utils/ocr/recognize.js'
 import { readBlocks, toDocx, toPdf, toTxt } from '../utils/ocr/export.js'
 import { imagesToPdf } from '../utils/pdf/index.js'
@@ -34,6 +34,7 @@ export default function Scanner({ s, p, onExit }) {
   const [recrop, setRecrop] = useState(null)    // { id, canvas, points }
   const [history, setHistory] = useState([])
   const scanId = useRef(newId())
+  const signed = useRef(false)
   const count = useRef(0)
   count.current = pages.length
   const [status, setStatus] = useState('')
@@ -76,10 +77,27 @@ export default function Scanner({ s, p, onExit }) {
     setPages((all) => [...all, page])
     setQueue((q) => q.slice(1)); setOut(null)
   })
-  // Camera-விலிருந்து: 1 பக்கம் (single) அல்லது 2 பக்கங்கள் (book)
-  async function captured(shots) {
+  // Camera-விலிருந்து: ஆவணப் பக்கங்கள், ID Card (முன் + பின்), அல்லது கையொப்பம்
+  async function captured({ kind, shots, proc }) {
+    if (kind === 'sign') {
+      try {
+        const png = await toBlob(inkOnly(shots[0].raw), 'image/png')
+        setOut(new File([png], `${s.signName}-${Date.now()}.png`, { type: 'image/png' }))
+        signed.current = true
+      } catch (e) {
+        if (e.message !== 'EMPTY') throw e
+        setError(s.empty)
+      }
+      return window.history.back()
+    }
     const made = []
-    for (const shot of shots) made.push(await render({ id: newId(), raw: await toBlob(shot.raw), points: shot.points, filter, turns: 0 }))
+    if (kind === 'id') {
+      const sheet = idSheet(shots.map((x) => warp(x.raw, x.points)))
+      made.push(await render({ id: newId(), raw: await toBlob(sheet), points: [[0, 0], [1, 0], [1, 1], [0, 1]], filter: 'original', turns: 0 }))
+    } else {
+      const use = proc === 'none' ? 'original' : proc === 'color' ? 'magic' : filter
+      for (const shot of shots) made.push(await render({ id: newId(), raw: await toBlob(shot.raw), points: shot.points, filter: use, turns: 0 }))
+    }
     const replace = camera?.replace
     setPages((all) => {
       const i = all.findIndex((x) => x.id === replace)
@@ -92,7 +110,8 @@ export default function Scanner({ s, p, onExit }) {
   }
   function cameraClosed() {
     setCamera(null)
-    if (!count.current) onExit() // எதுவும் scan செய்யவில்லை என்றால் முகப்புக்கு
+    if (!count.current && !signed.current) onExit() // எதுவும் scan செய்யவில்லை என்றால் முகப்புக்கு
+    signed.current = false
   }
   const openCamera = (replace) => { setError(''); setOut(null); setSelected(null); setView('pages'); setCamera({ mode: 'single', replace }) }
   const change = (id, patch) => work(async () => {
@@ -178,7 +197,7 @@ export default function Scanner({ s, p, onExit }) {
       {!queue[0] && figure && <Cropper key="figure" source={figure} label={s.figure} s={s} onDone={insertFigure} onCancel={() => setFigure(null)} />}
 
       {recrop && <Cropper key={recrop.id} source={recrop.canvas} initial={recrop.points} label={s.apply} s={s} onDone={applyCrop} onCancel={() => setRecrop(null)} />}
-      {camera && <CameraScanner s={s} startMode={camera.mode} count={pages.length} thumb={pages[pages.length - 1]?.url} onCapture={captured} onClose={cameraClosed} />}
+      {camera && <CameraScanner s={s} startMode={camera.mode} lock={Boolean(camera.replace)} count={pages.length} thumb={pages[pages.length - 1]?.url} onCapture={captured} onClose={cameraClosed} />}
 
       {!cropping && view === 'pages' && !page && (
         <>

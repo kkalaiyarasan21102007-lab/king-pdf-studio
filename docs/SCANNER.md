@@ -7,7 +7,7 @@
 - `hooks.js`: Android back button.
 
 ## Dependencies
-`@capacitor/app` (back button) மட்டும் புதிது. ML Kit Document Scanner பயன்படுத்தவில்லை: அது Google-ன் தனித் திரையைத் திறக்கும், Fire device-ல் கிடைக்காது, book mode இல்லை.
+`@capacitor/app` (back button), `jsqr` (QR படித்தல், phone-லேயே) புதியவை. ML Kit Document Scanner பயன்படுத்தவில்லை: அது Google-ன் தனித் திரையைத் திறக்கும், Fire device-ல் கிடைக்காது, book mode இல்லை.
 
 ## Permissions
 AndroidManifest (`native/setup.py` சேர்க்கிறது):
@@ -26,3 +26,12 @@ iOS (project இன்னும் உருவாக்கப்படவில
 
 ## வரம்புகள்
 வளைந்த புத்தகப் பக்கங்கள் நேராக்கப்படாது. Flash, முழுத் தெளிவு photo சில phone-களில் கிடைக்காமல் போகலாம்.
+
+## Modes
+- ID Card: முன், பின் இரண்டும் ஒரே A4 பக்கத்தில்.
+- Document, Book: auto processing தேர்வு (விளிம்பு + filter / filter மட்டும் / எதுவும் இல்லை).
+- Signature: பின்னணி இல்லாத PNG.
+- QR Scan: உரை / link. Link தானாகத் திறக்காது; "Open link" அழுத்த வேண்டும்.
+
+## PDF முழுத்திரை viewer
+`components/FullViewer.jsx`: swipe, pinch/double tap zoom, பக்கத்துக்குத் தாவ slider, இரவு mode, share, விட்ட பக்கத்திலிருந்து தொடர்தல்.

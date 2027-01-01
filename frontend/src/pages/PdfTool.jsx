@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import * as pdf from '../utils/pdf/index.js'
 import Result from '../components/Result.jsx'
+import FullViewer from '../components/FullViewer.jsx'
 
 const PDF = { accept: 'application/pdf,.pdf', ok: (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name) }
 const IMG = { accept: 'image/*', ok: (f) => f.type.startsWith('image/') }
@@ -13,34 +14,6 @@ export const pdfTools = {
 
 const explain = (e, p) => e.message === 'NO_TEXT' ? p.noText : e.name === 'PasswordException' ? p.locked : `${p.broken} (${e.message})`
 
-function Viewer({ doc, p }) {
-  const holder = useRef(null)
-  const [page, setPage] = useState(1)
-  const [zoom, setZoom] = useState(false)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let live = true
-    const canvas = document.createElement('canvas')
-    setError('')
-    pdf.renderPage(doc, page, canvas, 2)
-      .then(() => { if (live) holder.current.replaceChildren(canvas) })
-      .catch((e) => { if (live) setError(explain(e, p)) })
-    return () => { live = false }
-  }, [doc, page, p])
-  return (
-    <>
-      <div className="pager">
-        <button disabled={page === 1} onClick={() => setPage(page - 1)}>{p.prev}</button>
-        <span>{p.page} {page} / {doc.numPages}</span>
-        <button disabled={page === doc.numPages} onClick={() => setPage(page + 1)}>{p.next}</button>
-        <button aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{p.zoom}</button>
-      </div>
-      {error && <p className="note error">{error}</p>}
-      <div ref={holder} className={zoom ? 'viewer zoom' : 'viewer'} />
-    </>
-  )
-}
-
 export default function PdfTool({ name, p }) {
   const tool = pdfTools[name]
   const [files, setFiles] = useState([])
@@ -49,6 +22,7 @@ export default function PdfTool({ name, p }) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const busy = status !== ''
+  const [viewing, setViewing] = useState(false)
 
   async function work(fn) {
     setError(''); setOut(null); setStatus(p.working)
@@ -63,7 +37,7 @@ export default function PdfTool({ name, p }) {
     if (!list.every(tool.ok)) return setError(p.badType)
     if (list.reduce((n, f) => n + f.size, 0) > pdf.MAX_BYTES) return setError(p.big)
     setFiles(list)
-    if (tool.view) work(async () => ({ doc: await pdf.openPdf(list[0]) }))
+    if (tool.view) work(async () => { const doc = await pdf.openPdf(list[0]); setViewing(true); return { doc } })
     if (tool.info) work(async () => ({ info: await pdf.pdfInfo(list[0]) }))
     if (tool.pass) setOut({ file: list[0] })
   }
@@ -82,7 +56,8 @@ export default function PdfTool({ name, p }) {
       {busy && <p className="note" role="status">{status}</p>}
       {error && <p className="note error" role="alert">{error}</p>}
       {out?.file && <Result file={out.file} p={p} />}
-      {out?.doc && <Viewer doc={out.doc} p={p} />}
+      {out?.doc && <button className="primary" onClick={() => { setError(''); setViewing(true) }}>{p.openFull}</button>}
+      {out?.doc && viewing && <FullViewer doc={out.doc} file={files[0]} p={p} onClose={() => setViewing(false)} onError={(e) => { setError(explain(e, p)); window.history.back() }} />}
       {out?.info && <dl>{Object.entries(out.info).map(([k, v]) => <div key={k}><dt>{p.labels[k]}</dt><dd>{v || '—'}</dd></div>)}</dl>}
     </div>
   )
