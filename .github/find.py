@@ -2,7 +2,7 @@
 import re, sys
 for node in re.findall(r'<node [^>]*>', sys.stdin.read()):
     labels = re.findall(r' (?:text|content-desc)="([^"]*)"', node)
-    if any(re.fullmatch(sys.argv[1], x) for x in labels):
+    if any(re.fullmatch(sys.argv[1], x, re.I) for x in labels):
         a, b, c, d = map(int, re.findall(r'\d+', re.search(r'bounds="([^"]*)"', node).group(1)))
         print((a + c) // 2, (b + d) // 2)
         break
