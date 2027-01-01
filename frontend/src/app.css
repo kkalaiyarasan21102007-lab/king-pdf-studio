@@ -129,3 +129,4 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cbd5e1}
 [data-theme=dark] .scan-page{background:#17212b} [data-theme=dark] .scan-add{border-color:#3f8f89}
 @media(min-width:700px){.scan-actions{bottom:10px}}
 @media(orientation:landscape){.scan-big{max-height:34vh}}
+.gate main{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding-bottom:20px}

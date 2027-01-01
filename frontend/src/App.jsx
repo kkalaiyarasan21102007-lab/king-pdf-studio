@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LuHouse, LuWrench, LuCamera, LuFolder, LuUser, LuSearch, LuArrowLeft } from 'react-icons/lu'
+import { LuHouse, LuCamera, LuFolder, LuUser, LuCrown, LuSearch, LuArrowLeft } from 'react-icons/lu'
 import Dashboard from './pages/Dashboard.jsx'
 import Settings from './pages/Settings.jsx'
 import Language from './pages/Language.jsx'
@@ -23,8 +23,11 @@ import { restore } from './services/amazon.js'
 import Files from './pages/Files.jsx'
 import { STORE_BUILD } from './data/tools.js'
 import { accountText } from './i18n/account.js'
+import ToolGrid from './components/ToolGrid.jsx'
+import { premiumTools } from './data/tools.js'
+import { askNotifications, remindExpiry } from './services/notify.js'
 
-const nav = [['home', LuHouse], ['tools', LuWrench], ['scan', LuCamera], ['files', LuFolder], ['profile', LuUser]]
+const nav = [['home', LuHouse], ['premium', LuCrown], ['scan', LuCamera], ['files', LuFolder], ['profile', LuUser]]
 
 function savedLang() {
   try { return localStorage.getItem('lang') === 'ta' ? 'ta' : 'en' } catch { return 'en' }
@@ -38,6 +41,10 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [recovering, setRecovering] = useState(false)
   const [tool, setTool] = useState('')
+  const [ready, setReady] = useState(!supabase) // login நிலை தெரியும் வரை காத்திரு
+  const [skipped, setSkipped] = useState(() => { try { return localStorage.getItem('skipLogin') === '1' } catch { return false } })
+  const skip = (value) => { setSkipped(value); try { localStorage.setItem('skipLogin', value ? '1' : '0') } catch { /* storage இல்லை */ } }
+  useEffect(() => { askNotifications() }, [])
   const t = strings[lang]
   const [dark, setDark] = useState(() => { try { return localStorage.getItem('theme') === 'dark' } catch { return false } })
   useEffect(() => {
@@ -68,8 +75,9 @@ export default function App() {
     if (!supabase) return
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next)
+      setReady(true)
       if (event === 'PASSWORD_RECOVERY') { setRecovering(true); setPage('profile') }
-      if (event === 'SIGNED_OUT') setRecovering(false)
+      if (event === 'SIGNED_OUT') { setRecovering(false); skip(false) }
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -79,8 +87,23 @@ export default function App() {
   }, [lang])
 
   const sub = ['language', 'editor', 'notepad', 'tool', 'edit'].includes(page)
-  const isHome = page === 'home' || page === 'tools'
+  useEffect(() => { remindExpiry(premium, accountText[lang]) }, [premium, lang])
+  const isHome = page === 'home'
   const title = isHome ? 'King PDF Studio' : page === 'tool' || page === 'edit' ? t.tools[tool] || tool : page === 'language' ? t.language : t.pages[page]
+  if (!ready) return null
+  if (supabase && !session && !skipped) return (
+    <div className="app gate">
+      <header>
+        <h1>King PDF Studio</h1>
+        <p>{accountText[lang].gate}</p>
+      </header>
+      <main>
+        <Account a={auth[lang]} session={null} recovering={false} onRecovered={() => {}} />
+        <button className="link" onClick={() => skip(true)}>{accountText[lang].skip}</button>
+        <button className="link" onClick={() => setLang(lang === 'en' ? 'ta' : 'en')}>{lang === 'en' ? 'தமிழ்' : 'English'}</button>
+      </main>
+    </div>
+  )
   return (
     <div className="app">
       <header>
@@ -107,9 +130,7 @@ export default function App() {
         {isHome ? <Dashboard query={query} onPick={open} t={t} />
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
-              {session && !recovering && (STORE_BUILD
-                ? <AmazonPremium key={'p' + uid} a={accountText[lang]} lang={lang} until={premium} onPaid={refreshPremium} />
-                : <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />)}
+              
               <Settings t={t} lang={lang} go={setPage} />
               <label className="row check"><input type="checkbox" checked={dark} onChange={(ev) => setDark(ev.target.checked)} /> {editText[lang].dark}</label>
             </>
@@ -122,8 +143,17 @@ export default function App() {
           : page === 'files' ? <Files a={accountText[lang]} uid={uid} p={pdfText[lang]} />
           : null}
         {scanned && <div hidden={page !== 'scan'}><Scanner s={scanText[lang]} p={pdfText[lang]} /></div>}
+        {page === 'premium' && (
+          <>
+            {session && !recovering && (STORE_BUILD
+                ? <AmazonPremium key={'p' + uid} a={accountText[lang]} lang={lang} until={premium} onPaid={refreshPremium} />
+                : <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />)}
+            {!session && <div className="auth"><span>{accountText[lang].loginFirst}</span><button className="primary" onClick={() => { skip(false) }}>{auth[lang].login}</button></div>}
+            <ToolGrid title={t.editor} tools={premiumTools} premium onPick={open} t={t} />
+          </>
+        )}
       </main>
-      <Sheet item={item} onClose={() => setItem(null)} t={t} a={accountText[lang]} signedIn={Boolean(session)} onUpgrade={() => { setItem(null); setPage('profile'); window.scrollTo(0, 0) }} />
+      <Sheet item={item} onClose={() => setItem(null)} t={t} a={accountText[lang]} signedIn={Boolean(session)} onUpgrade={() => { setItem(null); setPage('premium'); window.scrollTo(0, 0) }} />
     </div>
   )
 }

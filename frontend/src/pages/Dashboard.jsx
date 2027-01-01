@@ -3,7 +3,7 @@ import { freeTools, premiumTools } from '../data/tools.js'
 export default function Dashboard({ query, onPick, t }) {
   const q = query.trim().toLowerCase()
   const match = (list) => list.filter(([, n]) => `${n} ${t.tools[n] || ''}`.toLowerCase().includes(q))
-  const free = match(freeTools), paid = match(premiumTools)
+  const free = match(freeTools), paid = q ? match(premiumTools) : [] // premium-க்குத் தனி tab; தேடும்போது மட்டும் இங்கே
   return (
     <>
       <ToolGrid title={t.free} tools={free} onPick={onPick} t={t} />
