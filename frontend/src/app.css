@@ -181,3 +181,4 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cbd5e1}
 .full-stage>div{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 .full-stage canvas{max-width:100%;max-height:100%;background:#fff}
 .full.night canvas{filter:invert(.9) hue-rotate(180deg)}
+.premium-on{display:flex;align-items:center;gap:8px;font-weight:600;color:#166534;background:#dcfce7;border-radius:12px;padding:12px;margin:0 0 4px}.premium-on svg{flex:none;font-size:20px}[data-theme=dark] .premium-on{color:#bbf7d0;background:#14351f}

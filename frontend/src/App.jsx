@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LuHouse, LuCamera, LuFolder, LuUser, LuCrown, LuSearch, LuArrowLeft } from 'react-icons/lu'
+import { LuHouse, LuCamera, LuFolder, LuUser, LuCrown, LuSearch, LuArrowLeft, LuCircleCheck } from 'react-icons/lu'
 import Dashboard from './pages/Dashboard.jsx'
 import Settings from './pages/Settings.jsx'
 import Language from './pages/Language.jsx'
@@ -65,10 +65,11 @@ export default function App() {
     return () => { live = false }
   }, [uid])
   const refreshPremium = async () => setPremium(await premiumUntil(uid))
+  const active = Boolean(premium) && new Date(premium) > new Date()
   const go = (next) => { if (next === 'scan') setScanned(true); setPage(next) }
   const open = (picked) => {
     if (picked.name === 'Scanner' || picked.name === 'OCR') { go('scan'); window.scrollTo(0, 0) }
-    else if (picked.premium && premium && new Date(premium) > new Date()) { setTool(picked.name); setPage('edit'); window.scrollTo(0, 0) }
+    else if (picked.premium && active) { setTool(picked.name); setPage('edit'); window.scrollTo(0, 0) }
     else if (!picked.premium && pdfTools[picked.name]) { setTool(picked.name); setPage('tool'); window.scrollTo(0, 0) }
     else setItem(picked)
   }
@@ -128,7 +129,7 @@ export default function App() {
         ))}
       </nav>
       <main>
-        {isHome ? <Dashboard query={query} onPick={open} t={t} />
+        {isHome ? <Dashboard query={query} onPick={open} unlocked={active} t={t} />
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
               
@@ -146,12 +147,14 @@ export default function App() {
         {scanned && <div hidden={page !== 'scan'}><Scanner s={scanText[lang]} p={pdfText[lang]} onExit={() => setPage('home')} /></div>}
         {page === 'premium' && (
           <>
+            {active && <p className="note premium-on" role="status"><LuCircleCheck /> {accountText[lang].premiumOn.replace('{d}', new Date(premium).toLocaleString(lang === 'ta' ? 'ta-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}</p>}
+            {active && <ToolGrid key="tools" title={t.editor} tools={premiumTools} premium unlocked={active} onPick={open} t={t} />}
             {session && !recovering && (STORE_BUILD
                 ? <AmazonPremium key={'p' + uid} a={accountText[lang]} lang={lang} until={premium} onPaid={refreshPremium} />
                 : <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />)}
             {session && !recovering && <Redeem key={'r' + uid} a={accountText[lang]} lang={lang} onDone={refreshPremium} />}
             {!session && <div className="auth"><span>{accountText[lang].loginFirst}</span><button className="primary" onClick={() => { skip(false) }}>{auth[lang].login}</button></div>}
-            <ToolGrid title={t.editor} tools={premiumTools} premium onPick={open} t={t} />
+            {!active && <ToolGrid key="tools" title={t.editor} tools={premiumTools} premium unlocked={active} onPick={open} t={t} />}
           </>
         )}
       </main>
