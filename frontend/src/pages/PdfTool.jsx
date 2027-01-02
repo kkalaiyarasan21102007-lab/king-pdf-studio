@@ -3,17 +3,21 @@ import * as pdf from '../utils/pdf/index.js'
 import Result from '../components/Result.jsx'
 import FullViewer from '../components/FullViewer.jsx'
 import Preview from '../components/Preview.jsx'
+import QrMaker from '../components/QrMaker.jsx'
+import { docxToPdf, pdfToDocx } from '../utils/convert.js'
 
 const PDF = { accept: 'application/pdf,.pdf', ok: (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name) }
 const IMG = { accept: 'image/*', ok: (f) => f.type.startsWith('image/') }
+const DOCX = { accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', ok: (f) => /\.docx$/i.test(f.name) }
 export const pdfTools = {
   'Open PDF': { ...PDF, view: true }, 'PDF Viewer': { ...PDF, view: true },
   'PDF to Image': { ...PDF, run: pdf.pdfToImages }, 'PDF to Text': { ...PDF, run: pdf.pdfToText },
   'PDF to ZIP': { ...PDF, multiple: true, run: pdf.pdfToZip }, 'Image to PDF': { ...IMG, multiple: true, run: pdf.imagesToPdf },
   'Text to PDF': { text: true }, 'Share PDF': { ...PDF, pass: true }, 'PDF Info': { ...PDF, info: true },
+  'PDF to Word': { ...PDF, run: pdfToDocx, hint: 'wordHint' }, 'Word to PDF': { ...DOCX, run: docxToPdf, hint: 'docHint' }, 'QR Code': { qr: true },
 }
 
-const explain = (e, p) => e.message === 'NO_TEXT' ? p.noText : e.name === 'PasswordException' ? p.locked : `${p.broken} (${e.message})`
+const explain = (e, p) => e.message === 'NO_TEXT' ? p.noText : e.message === 'DOC_BAD' || e.message === 'EMPTY' ? p.docBad : e.name === 'PasswordException' ? p.locked : `${p.broken} (${e.message})`
 
 export default function PdfTool({ name, p, e: words }) {
   const tool = pdfTools[name]
@@ -44,8 +48,10 @@ export default function PdfTool({ name, p, e: words }) {
   }
   const progress = (i, n) => setStatus(`${p.working} ${i}/${n}`)
 
+  if (tool.qr) return <div className="tool"><QrMaker p={p} /></div>
   return (
     <div className="tool">
+      {tool.hint && <small>{p[tool.hint]}</small>}
       {tool.text
         ? <textarea rows="10" value={text} placeholder={p.type} aria-label={p.type} onChange={(e) => { setText(e.target.value); setOut(null) }} />
         : <label className="drop">{tool.multiple ? p.chooseMany : p.choose}

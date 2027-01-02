@@ -9,6 +9,8 @@ export const freeTools = [
   [I.LuFileType, 'Text to PDF', '#ea580c', 3], [I.LuCamera, 'Scanner', '#0d9488', 4],
   [I.LuScanText, 'OCR', '#4f46e5', 4], [I.LuShare2, 'Share PDF', '#0284c7', 3],
   [I.LuInfo, 'PDF Info', '#475569', 3],
+  [I.LuFileOutput, 'PDF to Word', '#1d4ed8', 3], [I.LuFileInput, 'Word to PDF', '#1e40af', 3],
+  [I.LuQrCode, 'QR Code', '#111827', 3],
 ]
 export const premiumTools = [
   [I.LuCombine, 'Merge PDF', '#dc2626'], [I.LuScissors, 'Split PDF', '#9333ea'],
@@ -19,5 +21,5 @@ export const premiumTools = [
   [I.LuPencil, 'Edit Text', '#c026d3'], [I.LuImages, 'Add Image', '#0f766e'],
   [I.LuDroplet, 'Watermark', '#0369a1'], [I.LuMinimize2, 'Compress', '#b45309'],
   [I.LuPenLine, 'Annotate', '#be185d'], [I.LuHighlighter, 'Highlight', '#854d0e'],
-  [I.LuCrop, 'Crop', '#4338ca'],
+  [I.LuCrop, 'Crop', '#4338ca'], [I.LuHash, 'Page Numbers', '#0e7490'],
 ].map((t) => [...t, 6])

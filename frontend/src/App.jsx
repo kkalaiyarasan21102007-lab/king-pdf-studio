@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LuHouse, LuCamera, LuFolder, LuUser, LuCrown, LuSearch, LuArrowLeft, LuCircleCheck } from 'react-icons/lu'
 import Dashboard from './pages/Dashboard.jsx'
+import Reminder from './pages/Reminder.jsx'
 import Settings from './pages/Settings.jsx'
 import Language from './pages/Language.jsx'
 import Sheet from './components/Sheet.jsx'
@@ -78,7 +79,7 @@ export default function App() {
     const depth = state?.app ? state.depth : 0
     if (next === 'scan') setScanned(true)
     if (next === 'home') { if (depth) return window.history.go(-depth) }
-    else if (!depth || (state.app === 'profile' && next !== 'profile' && ['language', 'editor', 'notepad'].includes(next))) window.history.pushState({ app: next, depth: depth + 1 }, '')
+    else if (!depth || (state.app === 'profile' && next !== 'profile' && ['language', 'editor', 'notepad', 'reminder'].includes(next))) window.history.pushState({ app: next, depth: depth + 1 }, '')
     else window.history.replaceState({ app: next, depth }, '')
     setPage(next)
   }
@@ -108,7 +109,7 @@ export default function App() {
     try { localStorage.setItem('lang', lang) } catch { /* storage இல்லையென்றால் விட்டுவிடு */ }
   }, [lang])
 
-  const sub = ['language', 'editor', 'notepad', 'tool', 'edit'].includes(page)
+  const sub = ['language', 'editor', 'notepad', 'reminder', 'tool', 'edit'].includes(page)
   useEffect(() => { remindExpiry(premium, accountText[lang]) }, [premium, lang])
   const isHome = page === 'home'
   const title = isHome ? 'King PDF Studio' : page === 'tool' || page === 'edit' ? t.tools[tool] || tool : page === 'language' ? t.language : t.pages[page]
@@ -157,6 +158,7 @@ export default function App() {
               <label className="row check"><input type="checkbox" checked={dark} onChange={(ev) => setDark(ev.target.checked)} /> {editText[lang].dark}</label>
             </>
           : page === 'tool' ? <PdfTool key={tool} name={tool} p={pdfText[lang]} e={editText[lang]} />
+          : page === 'reminder' ? <Reminder p={pdfText[lang]} />
           : page === 'editor' ? <Editor e={editText[lang]} p={pdfText[lang]} />
           : page === 'notepad' ? <Notepad key={session?.user.id || 'guest'} e={editText[lang]} uid={session?.user.id} />
           : page === 'edit' ? <EditTool key={tool} name={tool} e={editText[lang]} p={pdfText[lang]} onExit={() => setPage(from)} />

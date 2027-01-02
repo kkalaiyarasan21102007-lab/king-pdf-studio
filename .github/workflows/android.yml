@@ -19,7 +19,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm install
       - name: QR reader check
-        run: npm install --no-save qrcode@1 && node qr-check.mjs
+        run: node qr-check.mjs
       - run: npm install --no-save @capacitor/cli@7 @capacitor/android@7
       - run: npm run build
       - run: npx cap add android

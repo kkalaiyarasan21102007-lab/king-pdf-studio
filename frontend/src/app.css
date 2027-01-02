@@ -215,3 +215,4 @@ select{font:inherit;padding:8px;border-radius:10px;border:1px solid #cbd5e1}
 .recent-name span{display:flex;flex-direction:column;min-width:0} .recent-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .recent-name small{color:#64748b}
 .recent-del{flex:none;font-size:18px}
 [data-theme=dark] .recent-item{background:#17212b;border-color:#2b3a47}
+.qr{display:block;width:min(280px,100%);margin:0 auto;background:#fff;border-radius:12px;image-rendering:pixelated}

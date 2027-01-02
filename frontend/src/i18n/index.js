@@ -8,7 +8,7 @@ export const strings = {
     benefits: ['Merge and split PDF', 'Add or remove passwords', 'Signature and watermark', 'Edit, annotate, highlight', 'Compress, crop, rotate'],
     settings: 'Settings', language: 'Language', chooseLang: 'Choose your app language', comingSoon: 'Coming soon', selected: 'Selected', back: 'Back',
     nav: { home: 'Home', premium: 'Premium', scan: 'Scan', files: 'Files', profile: 'Profile' },
-    pages: { premium: 'Premium', scan: 'Book Scanner', files: 'My Files', profile: 'Profile & Settings', editor: 'Text Editor', notepad: 'Notepad' },
+    pages: { premium: 'Premium', scan: 'Book Scanner', files: 'My Files', profile: 'Profile & Settings', editor: 'Text Editor', notepad: 'Notepad', reminder: 'Reminder' },
     tools: {},
   },
   ta: {
@@ -19,8 +19,8 @@ export const strings = {
     benefits: ['PDF இணைத்தல், பிரித்தல்', 'Password சேர்க்க / நீக்க', 'கையொப்பம், watermark', 'திருத்தம், குறிப்பு, highlight', 'சுருக்குதல், வெட்டுதல், சுழற்றுதல்'],
     settings: 'அமைப்புகள்', language: 'மொழி', chooseLang: 'App மொழியைத் தேர்ந்தெடுக்கவும்', comingSoon: 'விரைவில்', selected: 'தேர்வு', back: 'பின்செல்',
     nav: { home: 'முகப்பு', premium: 'Premium', scan: 'ஸ்கேன்', files: 'கோப்புகள்', profile: 'கணக்கு' },
-    pages: { premium: 'Premium', scan: 'புத்தக ஸ்கேனர்', files: 'என் கோப்புகள்', profile: 'கணக்கு & அமைப்புகள்', editor: 'Text Editor', notepad: 'Notepad' },
-    tools: { 'Open PDF': 'PDF திற', 'PDF to Image': 'PDF → படம்', 'PDF to Text': 'PDF → உரை', 'Image to PDF': 'படம் → PDF', 'Text to PDF': 'உரை → PDF', Scanner: 'ஸ்கேனர்', 'Share PDF': 'PDF பகிர்', 'PDF Info': 'PDF விவரம்', 'Merge PDF': 'PDF இணை', 'Split PDF': 'PDF பிரி', Compress: 'சுருக்கு', Rotate: 'சுழற்று', Crop: 'வெட்டு' },
+    pages: { premium: 'Premium', scan: 'புத்தக ஸ்கேனர்', files: 'என் கோப்புகள்', profile: 'கணக்கு & அமைப்புகள்', editor: 'Text Editor', notepad: 'Notepad', reminder: 'Reminder' },
+    tools: { 'PDF to Word': 'PDF → Word', 'Word to PDF': 'Word → PDF', 'Page Numbers': 'பக்க எண்', 'Open PDF': 'PDF திற', 'PDF to Image': 'PDF → படம்', 'PDF to Text': 'PDF → உரை', 'Image to PDF': 'படம் → PDF', 'Text to PDF': 'உரை → PDF', Scanner: 'ஸ்கேனர்', 'Share PDF': 'PDF பகிர்', 'PDF Info': 'PDF விவரம்', 'Merge PDF': 'PDF இணை', 'Split PDF': 'PDF பிரி', Compress: 'சுருக்கு', Rotate: 'சுழற்று', Crop: 'வெட்டு' },
   },
 }
 export const languages = [

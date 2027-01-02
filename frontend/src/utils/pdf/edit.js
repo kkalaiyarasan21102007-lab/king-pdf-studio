@@ -2,7 +2,7 @@ import { BlendMode, PDFDocument, degrees, rgb } from 'pdf-lib'
 import JSZip from 'jszip'
 import { openPdf, renderPage } from './index.js'
 import { encryptPdf } from './encrypt.js'
-import { textBox } from './words.js'
+import { textBox, wordImage } from './words.js'
 
 const A4 = [595.28, 841.89]
 export const SIZES = { A4, A5: [419.53, 595.28], Letter: [612, 792], Legal: [612, 1008] }
@@ -79,6 +79,25 @@ export async function stampImage(file, index, rect, png) {
   const page = pdf.getPage(index)
   page.drawImage(await pdf.embedPng(png), place(page, rect))
   return out(await pdf.save(), file, 'edited')
+}
+
+// ஒவ்வொரு பக்கத்திலும் எண். position: bc (கீழ் நடு), br (கீழ் வலது), tr (மேல் வலது)
+export async function pageNumbers(file, { position, start, total }) {
+  const first = Number(start)
+  if (!Number.isInteger(first) || first < 0 || first > 100000) throw new Error('NUMBER')
+  const pdf = await load(file)
+  const pages = pdf.getPages()
+  for (const [i, page] of pages.entries()) {
+    const box = page.getCropBox()
+    const sideways = Math.abs(page.getRotation().angle % 180) === 90
+    const width = sideways ? box.height : box.width, height = sideways ? box.width : box.height
+    const image = wordImage(total ? `${first + i} / ${first + pages.length - 1}` : String(first + i), [20, 20, 20])
+    const size = 11, w = (image.ratio * size) / width, h = (size * 1.35) / height
+    const x = position === 'bc' ? (1 - w) / 2 : 1 - w - 36 / width
+    const y = position === 'tr' ? 20 / height : 1 - h - 18 / height
+    page.drawImage(await pdf.embedPng(image.png), place(page, { x, y, w, h }))
+  }
+  return out(await pdf.save(), file, 'numbered')
 }
 
 // தொட்ட சொற்களை பின்னணி நிறத்தால் மூடி, புதிய எழுத்தை வரைதல்

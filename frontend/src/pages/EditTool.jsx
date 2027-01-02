@@ -87,7 +87,7 @@ export default function EditTool({ name, e, p, onExit }) {
   const [sign, setSign] = useState('')
   const [changes, setChanges] = useState([]) // Edit Text: தொட்டு மாற்றிய சொற்கள்
   const [boxMode, setBoxMode] = useState(false)
-  const [form, setForm] = useState({ ranges: '', password: '', text: '', opacity: 0.25, size: 'A4', level: 'balanced', kind: 'highlight', all: true })
+  const [form, setForm] = useState({ ranges: '', password: '', text: '', opacity: 0.25, size: 'A4', level: 'balanced', kind: 'highlight', all: true, position: 'bc', start: '1', total: false })
   const [result, setResult] = useState(null)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -161,6 +161,7 @@ export default function EditTool({ name, e, p, onExit }) {
     }
     const jobs = {
       'Merge PDF': () => edit.merge(files),
+      'Page Numbers': () => edit.pageNumbers(file, form),
       'Split PDF': () => edit.split(file, form.ranges),
       'Add from Gallery': () => edit.addImages(file, need(images.length && images)),
       'Page Size': () => edit.pageSize(file, form.size, progress),
@@ -208,6 +209,16 @@ export default function EditTool({ name, e, p, onExit }) {
       <div className="step" hidden={view !== 2}>
       {!!files.length && <small className="filename">{files.map((f) => f.name).join(', ')}</small>}
       {warn && <small>{warn}</small>}
+
+      {name === 'Page Numbers' && <>
+        <label>{e.position}
+          <select className="field" value={form.position} onChange={set('position')}>
+            {['bc', 'br', 'tr'].map((key) => <option key={key} value={key}>{e.positions[key]}</option>)}
+          </select>
+        </label>
+        <label>{e.startAt}<input className="field" type="number" min="0" inputMode="numeric" value={form.start} onChange={set('start')} /></label>
+        <label className="row check"><input type="checkbox" checked={form.total} onChange={set('total')} /> {e.withTotal}</label>
+      </>}
 
       {(name === 'Add from Gallery' || name === 'Add Image') && <>
         <label className="drop">{name === 'Add Image' ? e.chooseImage : e.chooseImages}
