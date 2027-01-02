@@ -1,13 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LuArrowLeft, LuArrowRight } from 'react-icons/lu'
 import * as edit from '../utils/pdf/edit.js'
 import { MAX_BYTES, openPdf, renderPage } from '../utils/pdf/index.js'
 import Result from '../components/Result.jsx'
 import Stage from '../components/Stage.jsx'
+import Preview from '../components/Preview.jsx'
 import SignPad from '../components/SignPad.jsx'
 
 const AREA = ['Signature', 'Add Image', 'Edit Text', 'Annotate', 'Highlight', 'Crop']
 const GRID = ['Delete Pages', 'Rotate', 'Rearrange']
+// Crop பெட்டி தொடங்கும் இடம்
+const START = {
+  Crop: { x: 0.05, y: 0.05, w: 0.9, h: 0.9 }, Signature: { x: 0.52, y: 0.78, w: 0.4, h: 0.1 },
+  'Add Image': { x: 0.25, y: 0.35, w: 0.5, h: 0.3 }, 'Edit Text': { x: 0.15, y: 0.4, w: 0.7, h: 0.08 },
+  Annotate: { x: 0.15, y: 0.4, w: 0.7, h: 0.08 }, Highlight: { x: 0.1, y: 0.3, w: 0.8, h: 0.035 },
+}
 
 async function toCanvas(file) {
   const img = await createImageBitmap(file)
@@ -42,7 +49,34 @@ function textImage(text, { shape, background, color = '#000' }) {
   return canvas.toDataURL('image/png')
 }
 
-export default function EditTool({ name, e, p }) {
+// ஒவ்வொரு step-ம் browser history-ல் ஒரு பதிவு; அதனால் Android back ஒரு step பின்னால் போகும்
+function useSteps(onExit) {
+  const [step, setStep] = useState(() => window.history.state?.edit || 1)
+  const exit = useRef(onExit)
+  const shown = useRef(step)
+  exit.current = onExit
+  shown.current = step
+  useEffect(() => {
+    if (!window.history.state?.edit) window.history.pushState({ edit: 1 }, '')
+    const onPop = (ev) => {
+      if (ev.state?.overlay) return
+      if (!ev.state?.edit) return exit.current()
+      if (ev.state.edit !== shown.current) window.scrollTo(0, 0) // முழுத்திரையை மூடும்போது scroll அப்படியே இருக்க
+      setStep(ev.state.edit)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      const depth = window.history.state?.edit
+      if (depth) window.history.go(-depth) // bottom menu மூலம் வெளியேறினால்
+    }
+  }, [])
+  const next = (n) => { window.history.pushState({ edit: n }, ''); setStep(n); window.scrollTo(0, 0) }
+  return [step, next]
+}
+
+export default function EditTool({ name, e, p, onExit }) {
+  const [step, goStep] = useSteps(onExit)
   const [files, setFiles] = useState([])
   const [doc, setDoc] = useState(null)
   const [page, setPage] = useState(1)
@@ -63,12 +97,13 @@ export default function EditTool({ name, e, p }) {
     const list = [...ev.target.files]
     ev.target.value = ''
     if (!list.length) return
-    setError(''); setResult(null); setDoc(null); setFiles([]); setPages([]); setRect(null); setPage(1)
+    setError(''); setResult(null); setDoc(null); setFiles([]); setPages([]); setRect(START[name] || null); setPage(1)
     if (!list.every((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) return setError(p.badType)
     const all = merge ? [...files, ...list] : list
     if (all.reduce((n, f) => n + f.size, 0) > MAX_BYTES) return setError(p.big)
     setFiles(all)
-    if (merge || locked) return
+    if (merge) return
+    if (locked) return goStep(2)
     setStatus(p.working)
     try {
       const opened = await openPdf(all[0])
@@ -81,6 +116,7 @@ export default function EditTool({ name, e, p }) {
         }
         setPages(list)
       }
+      goStep(2)
     } catch (err) { setError(explain(err)) }
     setStatus('')
   }
@@ -140,17 +176,34 @@ export default function EditTool({ name, e, p }) {
       Compress: () => edit.compress(file, form.level, progress),
     }
     setError(''); setResult(null); setStatus(p.working)
-    try { setResult(await jobs[name]()) } catch (err) { setError(explain(err)) }
+    try { setResult(await jobs[name]()); goStep(3) } catch (err) { setError(explain(err)) }
     setStatus('')
   }
 
   const warn = ['Page Size', 'Compress', 'Remove Password'].includes(name) ? e.imageWarn : name === 'Edit Text' ? e.coverWarn : name === 'Crop' ? e.cropWarn : ''
+  const view = step === 3 && !result ? 2 : step === 2 && !files.length ? 1 : step
+  // பெட்டிக்குள் என்ன வரும் என்பதைக் காட்டுதல்
+  const content = (shape) => {
+    if (name === 'Signature') return sign
+    if (name === 'Add Image') return images[0]?.png
+    const text = form.text.trim()
+    return text && (name === 'Edit Text' || name === 'Annotate') ? textImage(text, { shape, background: name === 'Edit Text' ? '#fff' : '#fff3a3' }) : ''
+  }
   return (
     <div className="tool">
-      <label className="drop">{merge ? e.choosePdfs : e.choosePdf}
-        <input type="file" accept="application/pdf,.pdf" multiple={merge} onChange={pickPdf} disabled={busy} />
-      </label>
-      {!!files.length && <ul>{files.map((f, i) => <li key={i}>{f.name}</li>)}</ul>}
+      <ol className="steps">{e.steps.map((label, i) => <li key={label} className={view === i + 1 ? 'on' : view > i + 1 ? 'done' : ''}><span>{i + 1}</span>{label}</li>)}</ol>
+
+      <div className="step" hidden={view !== 1}>
+        <label className="drop">{merge ? e.choosePdfs : e.choosePdf}
+          <input type="file" accept="application/pdf,.pdf" multiple={merge} onChange={pickPdf} disabled={busy} />
+        </label>
+        {!!files.length && <ul>{files.map((f, i) => <li key={i}>{f.name}</li>)}</ul>}
+        {busy && view === 1 && <p className="note" role="status">{status}</p>}
+        {!!files.length && (merge || locked || doc) && <button className="primary" disabled={busy} onClick={() => goStep(2)}>{e.next}</button>}
+      </div>
+
+      <div className="step" hidden={view !== 2}>
+      {!!files.length && <small className="filename">{files.map((f) => f.name).join(', ')}</small>}
       {warn && <small>{warn}</small>}
 
       {(name === 'Add from Gallery' || name === 'Add Image') && <>
@@ -172,11 +225,11 @@ export default function EditTool({ name, e, p }) {
       {doc && AREA.includes(name) && <>
         <small>{e.drag}</small>
         <div className="pager">
-          <button disabled={page === 1} onClick={() => { setPage(page - 1); setRect(null) }}>{p.prev}</button>
+          <button disabled={page === 1} onClick={() => { setPage(page - 1); setResult(null) }}>{p.prev}</button>
           <span>{p.page} {page} / {doc.numPages}</span>
-          <button disabled={page === doc.numPages} onClick={() => { setPage(page + 1); setRect(null) }}>{p.next}</button>
+          <button disabled={page === doc.numPages} onClick={() => { setPage(page + 1); setResult(null) }}>{p.next}</button>
         </div>
-        <Stage doc={doc} page={page} rect={rect} onRect={(r) => { setRect(r); setResult(null) }} onError={(err) => setError(explain(err))} />
+        <Stage doc={doc} page={page} rect={rect} mode={name === 'Highlight' ? form.kind : name === 'Crop' ? 'cut' : ''} content={content} onRect={(r) => { setRect(r); setResult(null) }} onError={(err) => setError(explain(err))} />
       </>}
 
       {!!pages.length && <>
@@ -195,10 +248,17 @@ export default function EditTool({ name, e, p }) {
         </div>
       </>}
 
-      <button className="primary" disabled={busy || !files.length} onClick={run}>{e.apply}</button>
-      {busy && <p className="note" role="status">{status}</p>}
+      <button className="primary" disabled={busy || !files.length} onClick={run}>{e.preview}</button>
+      {busy && view === 2 && <p className="note" role="status">{status}</p>}
+      </div>
+
       {error && <p className="note error" role="alert">{error}</p>}
-      {result && <Result file={result} p={p} />}
+
+      {view === 3 && <div className="step">
+        <Preview file={result} password={name === 'Add Password' ? form.password : undefined} p={p} e={e} />
+        <Result file={result} p={p} />
+        <button className="link" onClick={() => window.history.back()}>{e.change}</button>
+      </div>}
     </div>
   )
 }

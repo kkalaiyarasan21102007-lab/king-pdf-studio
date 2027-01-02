@@ -7,9 +7,9 @@ import { useBack } from '../hooks.js'
 const REST = { k: 1, x: 0, y: 0 }
 
 // முழுத்திரை PDF: ஒரு பக்கம் = ஒரு படம். Swipe, இரண்டு விரல் zoom, double tap
-export default function FullViewer({ doc, file, p, onClose, onError }) {
+export default function FullViewer({ doc, file, p, start, onClose, onError }) {
   const key = `pdfpage:${file.name}:${file.size}`
-  const [page, setPage] = useState(() => { try { return Math.min(doc.numPages, Number(localStorage.getItem(key)) || 1) } catch { return 1 } })
+  const [page, setPage] = useState(() => { if (start) return start; try { return Math.min(doc.numPages, Number(localStorage.getItem(key)) || 1) } catch { return 1 } })
   const [view, setView] = useState(REST)
   const [night, setNight] = useState(false)
   const holder = useRef(null)
