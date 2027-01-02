@@ -55,3 +55,36 @@ export async function recognizePages(canvases, onProgress) {
     await worker.terminate()
   }
 }
+
+// OCR சொற்களை Edit Text-க்கான பெட்டிகளாக (0..1)
+export function toWords(blocks, width, height, page) {
+  const words = []
+  const lines = blocks.flatMap((b) => b.paragraphs).flatMap((p) => p.lines)
+  for (const line of lines) {
+    const tall = line.bbox.y1 - line.bbox.y0
+    const size = (line.rowAttributes?.row_height || tall) * 1.15
+    const base = line.baseline && line.baseline.y1 > line.bbox.y0 ? (line.baseline.y0 + line.baseline.y1) / 2 : line.bbox.y1 - tall * 0.2
+    for (const word of line.words || []) {
+      const text = word.text.trim(), { x0, y0, x1, y1 } = word.bbox
+      if (!text || word.confidence < 30) continue
+      words.push({
+        id: `${page}:ocr${words.length}`, page, old: text, aspect: width / height,
+        x: Math.max(0, x0 - 2) / width, y: Math.max(0, y0 - 2) / height, w: (x1 - x0 + 4) / width, h: (y1 - y0 + 4) / height,
+        top: (base - size) / height, size: size / height,
+      })
+    }
+  }
+  return words
+}
+
+export async function recognizeWords(canvas, page, onProgress) {
+  const worker = await createWorker(['tam', 'eng'], 1, {
+    logger: (m) => { if (m.status === 'recognizing text') onProgress(Math.round(m.progress * 100)) },
+  })
+  try {
+    const { data } = await worker.recognize(canvas, {}, { blocks: true })
+    return toWords(data.blocks || [], canvas.width, canvas.height, page)
+  } finally {
+    await worker.terminate()
+  }
+}

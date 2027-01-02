@@ -149,7 +149,7 @@ export default function App() {
         ))}
       </nav>
       <main>
-        {isHome ? <Dashboard query={query} onPick={open} unlocked={active} t={t} />
+        {isHome ? <Dashboard query={query} onPick={open} unlocked={active} owner={uid || ''} p={pdfText[lang]} t={t} />
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
               

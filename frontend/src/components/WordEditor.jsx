@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { renderPage } from '../utils/pdf/index.js'
 import { colorsOf, pageWords, textBox } from '../utils/pdf/words.js'
+import { recognizeWords } from '../utils/ocr/recognize.js'
 
 const percent = (b) => ({ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` })
 
@@ -11,18 +12,35 @@ export default function WordEditor({ doc, page, changes, onChanges, onError, e }
   const [words, setWords] = useState(null)
   const [active, setActive] = useState('')
   const [zoom, setZoom] = useState(false)
+  const [reading, setReading] = useState('')
+  const [failed, setFailed] = useState('')
+  const scanned = useRef({}) // OCR செய்த பக்கங்கள்
+  const shownPage = useRef(page)
+  shownPage.current = page
   useEffect(() => {
     let live = true
     const off = document.createElement('canvas')
-    setWords(null); setActive('')
+    setWords(null); setActive(''); setFailed('')
     Promise.all([renderPage(doc, page, off, 2), pageWords(doc, page)]).then(([, found]) => {
       if (!live) return
       canvas.current.width = off.width; canvas.current.height = off.height
       canvas.current.getContext('2d', { willReadFrequently: true }).drawImage(off, 0, 0)
-      setWords(found)
+      setWords(found.length ? found : scanned.current[page] || found)
     }).catch((err) => live && onError(err))
     return () => { live = false }
   }, [doc, page])
+  useEffect(() => { scanned.current = {} }, [doc])
+  // scan செய்த பக்கம்: சொற்களை OCR மூலம் கண்டுபிடித்தல்
+  async function read() {
+    const at = page
+    setFailed(''); setReading(e.reading.replace('{n}', 0))
+    try {
+      const found = await recognizeWords(canvas.current, at, (n) => setReading(e.reading.replace('{n}', n)))
+      scanned.current[at] = found
+      if (shownPage.current === at) { setWords(found); if (!found.length) setFailed(e.noWords) }
+    } catch { setFailed(e.ocrFail) }
+    setReading('')
+  }
   const current = changes.find((c) => c.id === active)
   useEffect(() => { if (active) input.current?.focus({ preventScroll: true }) }, [active])
 
@@ -47,6 +65,8 @@ export default function WordEditor({ doc, page, changes, onChanges, onError, e }
   return (
     <>
       <small>{words && !words.length ? e.noText : e.tapWord}</small>
+      {words && !words.length && <button type="button" className="primary" disabled={!!reading} onClick={read}>{reading || e.readWords}</button>}
+      {failed && <p className="note error" role="alert">{failed}</p>}
       <button type="button" className="link" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? e.zoomOut : e.zoomIn}</button>
       <div className={zoom ? 'words zoom' : 'words'}>
         <div className="sheet-page" onClick={tap}>

@@ -1,7 +1,7 @@
 // புதிய மொழி சேர்க்க: இங்கே ஒரு object சேர்த்து, languages பட்டியலில் ready: true செய்யுங்கள்.
 export const strings = {
   en: {
-    welcome: 'Welcome back. What would you like to do?', search: 'Search tools', free: 'Free Tools', editor: 'Premium Editor',
+    welcome: 'Welcome back. What would you like to do?', recent: 'Recent files', remove: 'Remove', search: 'Search tools', free: 'Free Tools', editor: 'Premium Editor',
     none: 'No tools found.', soon: 'This will be built in Phase {n}.', close: 'Close',
     premiumSub: 'Unlock every PDF editing tool', perMonth: 'per month', isPremium: '{name} is a Premium feature.',
     payLater: 'Payments will be added in Phase 7.', later: 'Maybe later',
@@ -12,7 +12,7 @@ export const strings = {
     tools: {},
   },
   ta: {
-    welcome: 'வணக்கம்! இன்று என்ன செய்யலாம்?', search: 'Tool தேடுங்கள்', free: 'இலவச Tools', editor: 'Premium எடிட்டர்',
+    recent: 'சமீபத்திய files', remove: 'நீக்கு', welcome: 'வணக்கம்! இன்று என்ன செய்யலாம்?', search: 'Tool தேடுங்கள்', free: 'இலவச Tools', editor: 'Premium எடிட்டர்',
     none: 'எந்த tool-ம் கிடைக்கவில்லை.', soon: 'இது Phase {n}-ல் உருவாக்கப்படும்.', close: 'மூடு',
     premiumSub: 'எல்லா PDF editing tools-ம் திறக்கும்', perMonth: 'ஒரு மாதத்திற்கு', isPremium: '{name} ஒரு Premium வசதி.',
     payLater: 'Payment வசதி Phase 7-ல் சேர்க்கப்படும்.', later: 'பிறகு பார்க்கலாம்',

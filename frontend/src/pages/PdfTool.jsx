@@ -57,7 +57,7 @@ export default function PdfTool({ name, p, e: words }) {
       {busy && <p className="note" role="status">{status}</p>}
       {error && <p className="note error" role="alert">{error}</p>}
       {out?.file && !tool.pass && /\.pdf$/i.test(out.file.name) && <Preview file={out.file} p={p} e={words} />}
-      {out?.file && <Result file={out.file} p={p} />}
+      {out?.file && <Result file={out.file} p={p} keep={!tool.pass} />}
       {out?.doc && <button className="primary" onClick={() => { setError(''); setViewing(true) }}>{p.openFull}</button>}
       {out?.doc && viewing && <FullViewer doc={out.doc} file={files[0]} p={p} onClose={() => setViewing(false)} onError={(e) => { setError(explain(e, p)); window.history.back() }} />}
       {out?.info && <dl>{Object.entries(out.info).map(([k, v]) => <div key={k}><dt>{p.labels[k]}</dt><dd>{v || '—'}</dd></div>)}</dl>}

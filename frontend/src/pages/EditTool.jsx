@@ -262,7 +262,7 @@ export default function EditTool({ name, e, p, onExit }) {
 
       {view === 3 && <div className="step">
         <Preview file={result} password={name === 'Add Password' ? form.password : undefined} p={p} e={e} />
-        <Result file={result} p={p} />
+        <Result file={result} p={p} keep={name !== 'Remove Password'} />
         <button className="link" onClick={() => window.history.back()}>{e.change}</button>
       </div>}
     </div>
