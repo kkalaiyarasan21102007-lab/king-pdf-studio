@@ -19,6 +19,7 @@ import EditTool from './pages/EditTool.jsx'
 import { premiumUntil } from './services/premium.js'
 import Premium from './components/Premium.jsx'
 import AmazonPremium from './components/AmazonPremium.jsx'
+import Redeem from './components/Redeem.jsx'
 import { restore } from './services/amazon.js'
 import Files from './pages/Files.jsx'
 import { STORE_BUILD } from './data/tools.js'
@@ -148,6 +149,7 @@ export default function App() {
             {session && !recovering && (STORE_BUILD
                 ? <AmazonPremium key={'p' + uid} a={accountText[lang]} lang={lang} until={premium} onPaid={refreshPremium} />
                 : <Premium key={'p' + uid} a={accountText[lang]} lang={lang} email={session.user.email} until={premium} onPaid={refreshPremium} />)}
+            {session && !recovering && <Redeem key={'r' + uid} a={accountText[lang]} lang={lang} onDone={refreshPremium} />}
             {!session && <div className="auth"><span>{accountText[lang].loginFirst}</span><button className="primary" onClick={() => { skip(false) }}>{auth[lang].login}</button></div>}
             <ToolGrid title={t.editor} tools={premiumTools} premium onPick={open} t={t} />
           </>

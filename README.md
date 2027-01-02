@@ -68,3 +68,7 @@ Camera/Gallery -> 4 மூலை crop -> நிழல் நீக்கம் -
 ## Scanner, signing
 - docs/SCANNER.md, docs/RELEASE-SIGNING.md
 - Amazon-க்கு King-PDF-Studio-amazon.apk மட்டும் upload செய்யவும்.
+
+## King Redeem
+- Premium பக்கத்தில் redeem code / gift card. அமைப்பு: database/006_redeem.sql.
+- புதிய code-ஐ Supabase SQL editor-ல் சேர்க்கவும்; repo public என்பதால் code-களை file-ல் எழுதாதீர்கள்.
