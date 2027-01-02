@@ -34,6 +34,12 @@ for name in King-PDF-Studio-TEST-debug King-PDF-Studio-amazon; do
     tap "QR Scan"; shot 7-qr
     adb shell input keyevent KEYCODE_BACK; sleep 4; shot 8-back
   }
+  # Android back: tab-லிருந்து Home-க்கு வர வேண்டும்; app மூடக்கூடாது
+  for tab in Premium Profile; do
+    tap "$tab" && { adb shell input keyevent KEYCODE_BACK; sleep 4; shot "9-back-$tab"
+      [ -n "$(adb shell pidof $pkg)" ] && adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q $pkg \
+        && echo "$name: BACK FROM $tab STAYED IN APP" || { echo "$name: BACK FROM $tab LEFT APP"; status=1; }; }
+  done
   adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|Capacitor|chromium.*CONSOLE|Process $pkg" | tail -80 > "smoke-$name.txt"
   if [ -z "$(adb shell pidof $pkg)" ]; then echo "$name: CLOSED"; status=1; else echo "$name: RUNNING"; fi
   cat "smoke-$name.txt"
