@@ -67,11 +67,30 @@ export default function App() {
   const refreshPremium = async () => setPremium(await premiumUntil(uid))
   const [from, setFrom] = useState('premium') // editor-லிருந்து திரும்ப வேண்டிய tab
   const active = Boolean(premium) && new Date(premium) > new Date()
-  const go = (next) => { if (next === 'scan') setScanned(true); setPage(next) }
+  // Android back: ஒவ்வொரு திரையும் browser history-ல் பதிவாகும்; back முந்தைய திரைக்குப் போகும்
+  const go = (next) => {
+    const state = window.history.state
+    // editor / முழுத்திரை பதிவுகள் மேலே இருந்தால் முதலில் அவற்றை நீக்கு
+    if (state?.edit || state?.overlay) {
+      window.addEventListener('popstate', () => go(next), { once: true })
+      return window.history.go(-(state.edit || 1))
+    }
+    const depth = state?.app ? state.depth : 0
+    if (next === 'scan') setScanned(true)
+    if (next === 'home') { if (depth) return window.history.go(-depth) }
+    else if (!depth || (state.app === 'profile' && next !== 'profile' && ['language', 'editor', 'notepad'].includes(next))) window.history.pushState({ app: next, depth: depth + 1 }, '')
+    else window.history.replaceState({ app: next, depth }, '')
+    setPage(next)
+  }
+  useEffect(() => {
+    const onPop = (ev) => { if (!ev.state?.edit && !ev.state?.overlay) setPage(ev.state?.app || 'home') }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   const open = (picked) => {
     if (picked.name === 'Scanner' || picked.name === 'OCR') { go('scan'); window.scrollTo(0, 0) }
     else if (picked.premium && active) { setFrom(page === 'premium' ? 'premium' : 'home'); setTool(picked.name); setPage('edit'); window.scrollTo(0, 0) }
-    else if (!picked.premium && pdfTools[picked.name]) { setTool(picked.name); setPage('tool'); window.scrollTo(0, 0) }
+    else if (!picked.premium && pdfTools[picked.name]) { setTool(picked.name); go('tool'); window.scrollTo(0, 0) }
     else setItem(picked)
   }
   useEffect(() => {
@@ -111,7 +130,7 @@ export default function App() {
     <div className="app">
       <header>
         <div className="title">
-          {sub && <button className="back" aria-label={t.back} onClick={() => (page === 'edit' ? window.history.back() : setPage(page === 'tool' ? 'home' : 'profile'))}><LuArrowLeft /></button>}
+          {sub && <button className="back" aria-label={t.back} onClick={() => window.history.back()}><LuArrowLeft /></button>}
           <h1>{title}</h1>
         </div>
         {isHome && <p>{t.welcome}</p>}
@@ -134,10 +153,10 @@ export default function App() {
           : page === 'profile' ? <>
               <Account key={session?.user.id || 'guest'} a={auth[lang]} session={session} recovering={recovering} onRecovered={() => setRecovering(false)} />
               
-              <Settings t={t} lang={lang} go={setPage} />
+              <Settings t={t} lang={lang} go={go} />
               <label className="row check"><input type="checkbox" checked={dark} onChange={(ev) => setDark(ev.target.checked)} /> {editText[lang].dark}</label>
             </>
-          : page === 'tool' ? <PdfTool key={tool} name={tool} p={pdfText[lang]} />
+          : page === 'tool' ? <PdfTool key={tool} name={tool} p={pdfText[lang]} e={editText[lang]} />
           : page === 'editor' ? <Editor e={editText[lang]} p={pdfText[lang]} />
           : page === 'notepad' ? <Notepad key={session?.user.id || 'guest'} e={editText[lang]} uid={session?.user.id} />
           : page === 'edit' ? <EditTool key={tool} name={tool} e={editText[lang]} p={pdfText[lang]} onExit={() => setPage(from)} />
@@ -145,7 +164,7 @@ export default function App() {
           : page === 'scan' ? null
           : page === 'files' ? <Files a={accountText[lang]} uid={uid} p={pdfText[lang]} />
           : null}
-        {scanned && <div hidden={page !== 'scan'}><Scanner s={scanText[lang]} p={pdfText[lang]} onExit={() => setPage('home')} /></div>}
+        {scanned && <div hidden={page !== 'scan'}><Scanner s={scanText[lang]} p={pdfText[lang]} onExit={() => go('home')} /></div>}
         {page === 'premium' && (
           <>
             {active && <p className="note premium-on" role="status"><LuCircleCheck /> {accountText[lang].premiumOn.replace('{d}', new Date(premium).toLocaleString(lang === 'ta' ? 'ta-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}</p>}
@@ -159,7 +178,7 @@ export default function App() {
           </>
         )}
       </main>
-      <Sheet item={item} onClose={() => setItem(null)} t={t} a={accountText[lang]} signedIn={Boolean(session)} onUpgrade={() => { setItem(null); setPage('premium'); window.scrollTo(0, 0) }} />
+      <Sheet item={item} onClose={() => setItem(null)} t={t} a={accountText[lang]} signedIn={Boolean(session)} onUpgrade={() => { setItem(null); go('premium'); window.scrollTo(0, 0) }} />
     </div>
   )
 }
