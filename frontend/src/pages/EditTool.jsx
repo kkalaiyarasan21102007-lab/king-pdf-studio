@@ -5,6 +5,7 @@ import { MAX_BYTES, openPdf, renderPage } from '../utils/pdf/index.js'
 import Result from '../components/Result.jsx'
 import Stage from '../components/Stage.jsx'
 import Preview from '../components/Preview.jsx'
+import WordEditor from '../components/WordEditor.jsx'
 import SignPad from '../components/SignPad.jsx'
 
 const AREA = ['Signature', 'Add Image', 'Edit Text', 'Annotate', 'Highlight', 'Crop']
@@ -84,6 +85,8 @@ export default function EditTool({ name, e, p, onExit }) {
   const [pages, setPages] = useState([])
   const [images, setImages] = useState([])
   const [sign, setSign] = useState('')
+  const [changes, setChanges] = useState([]) // Edit Text: தொட்டு மாற்றிய சொற்கள்
+  const [boxMode, setBoxMode] = useState(false)
   const [form, setForm] = useState({ ranges: '', password: '', text: '', opacity: 0.25, size: 'A4', level: 'balanced', kind: 'highlight', all: true })
   const [result, setResult] = useState(null)
   const [status, setStatus] = useState('')
@@ -97,7 +100,7 @@ export default function EditTool({ name, e, p, onExit }) {
     const list = [...ev.target.files]
     ev.target.value = ''
     if (!list.length) return
-    setError(''); setResult(null); setDoc(null); setFiles([]); setPages([]); setRect(START[name] || null); setPage(1)
+    setError(''); setResult(null); setDoc(null); setFiles([]); setPages([]); setRect(START[name] || null); setPage(1); setChanges([]); setBoxMode(false)
     if (!list.every((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) return setError(p.badType)
     const all = merge ? [...files, ...list] : list
     if (all.reduce((n, f) => n + f.size, 0) > MAX_BYTES) return setError(p.big)
@@ -168,7 +171,7 @@ export default function EditTool({ name, e, p, onExit }) {
       'Remove Password': () => edit.removePassword(file, need(form.password), progress),
       Signature: async () => { need(sign); return edit.stampImage(file, page - 1, await fit(600 / 220), sign) },
       'Add Image': async () => { const image = need(images[0]); return edit.stampImage(file, page - 1, await fit(image.shape), image.png) },
-      'Edit Text': async () => edit.stampImage(file, page - 1, area(), textImage(need(form.text.trim()), { shape: await shape(), background: '#fff' })),
+      'Edit Text': async () => (!boxMode ? edit.replaceWords(file, changes) : edit.stampImage(file, page - 1, area(), textImage(need(form.text.trim()), { shape: await shape(), background: '#fff' }))),
       Annotate: async () => edit.stampImage(file, page - 1, area(), textImage(need(form.text.trim()), { shape: await shape(), background: '#fff3a3' })),
       Highlight: () => edit.mark(file, page - 1, area(), form.kind),
       Crop: () => edit.crop(file, area(), form.all ? null : page - 1),
@@ -214,7 +217,8 @@ export default function EditTool({ name, e, p, onExit }) {
       </>}
       {name === 'Split PDF' && <input className="field" value={form.ranges} placeholder={e.ranges} aria-label={e.ranges} onChange={set('ranges')} />}
       {name.endsWith('Password') && <input className="field" type="password" value={form.password} placeholder={e.password} aria-label={e.password} autoComplete="new-password" onChange={set('password')} />}
-      {['Edit Text', 'Annotate', 'Watermark'].includes(name) && <textarea rows="3" maxLength="500" value={form.text} placeholder={e.text} aria-label={e.text} onChange={set('text')} />}
+      {name === 'Edit Text' && <div className="bar">{[false, true].map((b) => <button type="button" key={String(b)} className={boxMode === b ? 'on' : ''} aria-pressed={boxMode === b} onClick={() => { setBoxMode(b); setResult(null) }}>{b ? e.boxMode : e.wordMode}</button>)}</div>}
+      {(['Annotate', 'Watermark'].includes(name) || (name === 'Edit Text' && boxMode)) && <textarea rows="3" maxLength="500" value={form.text} placeholder={e.text} aria-label={e.text} onChange={set('text')} />}
       {name === 'Watermark' && <label className="check">{e.opacity}<input type="range" min="0.1" max="0.8" step="0.05" value={form.opacity} onChange={set('opacity')} /></label>}
       {name === 'Page Size' && <label className="check">{e.size}<select value={form.size} onChange={set('size')}>{Object.keys(edit.SIZES).map((s) => <option key={s}>{s}</option>)}</select></label>}
       {name === 'Compress' && <label className="check">{e.level}<select value={form.level} onChange={set('level')}><option value="balanced">{e.balanced}</option><option value="small">{e.small}</option></select></label>}
@@ -223,13 +227,15 @@ export default function EditTool({ name, e, p, onExit }) {
       {name === 'Crop' && <label className="check"><input type="checkbox" checked={form.all} onChange={set('all')} /> {e.allPages}</label>}
 
       {doc && AREA.includes(name) && <>
-        <small>{e.drag}</small>
+        {!(name === 'Edit Text' && !boxMode) && <small>{e.drag}</small>}
         <div className="pager">
           <button disabled={page === 1} onClick={() => { setPage(page - 1); setResult(null) }}>{p.prev}</button>
           <span>{p.page} {page} / {doc.numPages}</span>
           <button disabled={page === doc.numPages} onClick={() => { setPage(page + 1); setResult(null) }}>{p.next}</button>
         </div>
-        <Stage doc={doc} page={page} rect={rect} mode={name === 'Highlight' ? form.kind : name === 'Crop' ? 'cut' : ''} content={content} onRect={(r) => { setRect(r); setResult(null) }} onError={(err) => setError(explain(err))} />
+        {name === 'Edit Text' && !boxMode
+          ? <WordEditor doc={doc} page={page} changes={changes} e={e} onChanges={(list) => { setChanges(list); setResult(null) }} onError={(err) => setError(explain(err))} />
+          : <Stage doc={doc} page={page} rect={rect} mode={name === 'Highlight' ? form.kind : name === 'Crop' ? 'cut' : ''} content={content} onRect={(r) => { setRect(r); setResult(null) }} onError={(err) => setError(explain(err))} />}
       </>}
 
       {!!pages.length && <>

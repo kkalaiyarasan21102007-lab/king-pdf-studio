@@ -2,6 +2,7 @@ import { BlendMode, PDFDocument, degrees, rgb } from 'pdf-lib'
 import JSZip from 'jszip'
 import { openPdf, renderPage } from './index.js'
 import { encryptPdf } from './encrypt.js'
+import { textBox } from './words.js'
 
 const A4 = [595.28, 841.89]
 export const SIZES = { A4, A5: [419.53, 595.28], Letter: [612, 792], Legal: [612, 1008] }
@@ -77,6 +78,22 @@ export async function stampImage(file, index, rect, png) {
   const pdf = await load(file)
   const page = pdf.getPage(index)
   page.drawImage(await pdf.embedPng(png), place(page, rect))
+  return out(await pdf.save(), file, 'edited')
+}
+
+// தொட்ட சொற்களை பின்னணி நிறத்தால் மூடி, புதிய எழுத்தை வரைதல்
+export async function replaceWords(file, changes) {
+  const done = changes.filter((c) => c.text !== c.old)
+  if (!done.length) throw new Error('NEED')
+  const pdf = await load(file)
+  for (const change of done) {
+    const page = pdf.getPage(change.page - 1)
+    const [r, g, b] = change.bg.map((v) => v / 255)
+    page.drawRectangle({ ...place(page, change), color: rgb(r, g, b) })
+    if (!change.text) continue
+    const next = textBox(change)
+    page.drawImage(await pdf.embedPng(next.png), place(page, next.box))
+  }
   return out(await pdf.save(), file, 'edited')
 }
 
